@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -37,9 +38,16 @@ import com.courtpulse.app.owner.common.UiState
  * وعرض/حل الاعتراض (disputed) بإحدى الحالات النهائية المعتمدة فقط.
  * لا تعديل مباشر لـ noShowCount من هنا؛ التحديث محمي بالكامل داخل
  * OwnerBookingRepository.markNoShow (Transaction). تصميم مؤقت — ينتظر صور Stitch.
+ *
+ * onBack: زر الرجوع في TopAppBar فقط (أُضيف ضمن خطوة Navigation)، يُستدعى من NavHost
+ * (navController.popBackStack()). الوصول لهذه الشاشة من OwnerBookingsScreen عبر
+ * onOpenDispute لا يمرّر bookingId (Option A المعتمدة) — إدخال الكود يدوي كما كان.
  */
 @Composable
-fun NoShowScreen(viewModel: NoShowViewModel = hiltViewModel()) {
+fun NoShowScreen(
+    onBack: () -> Unit,
+    viewModel: NoShowViewModel = hiltViewModel()
+) {
     var codeInput by remember { mutableStateOf("") }
     var showResolveDialog by remember { mutableStateOf(false) }
     var pendingResolution by remember { mutableStateOf<String?>(null) }
@@ -48,7 +56,18 @@ fun NoShowScreen(viewModel: NoShowViewModel = hiltViewModel()) {
     val bookingState by viewModel.bookingState.collectAsState()
     val actionState by viewModel.actionState.collectAsState()
 
-    Scaffold(topBar = { TopAppBar(title = { Text("تسجيل عدم الحضور / النزاعات") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("تسجيل عدم الحضور / النزاعات") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Text("‹", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            )
+        }
+    ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             OwnerFormField(
                 value = codeInput,

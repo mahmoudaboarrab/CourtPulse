@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -33,11 +34,15 @@ import com.courtpulse.app.owner.common.UiState
  * تعديل بيانات ملعب موجود: الاسم، الوصف، العنوان، نوع الأرضية، ساعات العمل، السعر،
  * والصور الجديدة. ownerId وstatus محميان بالكامل داخل OwnerFieldRepository.updateField
  * (لا تُمرَّر من هنا). تصميم مؤقت بـ Material3 الافتراضي — ينتظر صور Stitch.
+ *
+ * onBack: زر الرجوع في TopAppBar فقط (أُضيف ضمن خطوة Navigation)، يُستدعى من NavHost
+ * (navController.popBackStack())، لا علاقة له بمنطق الحفظ أو onSaved.
  */
 @Composable
 fun EditFieldScreen(
     fieldId: String,
     onSaved: () -> Unit,
+    onBack: () -> Unit,
     viewModel: EditFieldViewModel = hiltViewModel()
 ) {
     val loadState by viewModel.loadState.collectAsState()
@@ -56,7 +61,18 @@ fun EditFieldScreen(
         if (saveState is UiState.Success) onSaved()
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("تعديل بيانات الملعب") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("تعديل بيانات الملعب") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Text("‹", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            )
+        }
+    ) { padding ->
         when (val current = loadState) {
             is UiState.Loading -> OwnerLoadingIndicator(modifier = Modifier.padding(padding))
             is UiState.Error -> OwnerErrorState(message = current.message, modifier = Modifier.padding(padding))

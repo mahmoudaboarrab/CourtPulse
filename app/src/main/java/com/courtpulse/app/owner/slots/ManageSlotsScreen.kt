@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,11 +41,15 @@ import com.courtpulse.app.owner.common.UiState
  * والتعارض مع Slot محجوز محمي بالكامل داخل SlotRepository (هذه الشاشة لا تكرر الحماية،
  * فقط تعرض رسالة الخطأ القادمة من هناك عبر actionState).
  * تصميم مؤقت بـ Material3 الافتراضي — ينتظر صور Stitch.
+ *
+ * onBack: زر الرجوع في TopAppBar فقط (أُضيف ضمن خطوة Navigation)، يُستدعى من NavHost
+ * (navController.popBackStack())، لا علاقة له بمنطق الشاشة أو الـ ViewModel.
  */
 @Composable
 fun ManageSlotsScreen(
     fieldId: String,
     initialDate: String,
+    onBack: () -> Unit,
     viewModel: ManageSlotsViewModel = hiltViewModel()
 ) {
     var date by remember { mutableStateOf(initialDate) }
@@ -58,7 +63,18 @@ fun ManageSlotsScreen(
         viewModel.observe(fieldId, date)
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("إدارة المواعيد") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إدارة المواعيد") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Text("‹", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            )
+        }
+    ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             OwnerFormField(
                 value = date,
