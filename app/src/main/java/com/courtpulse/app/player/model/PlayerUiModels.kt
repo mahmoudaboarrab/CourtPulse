@@ -1,0 +1,72 @@
+package com.courtpulse.app.player.model
+
+/**
+ * نماذج عرض (UI Models) خاصة بـ Player Module فقط.
+ * ليست Shared Data Models ولا تُخزَّن في Firestore — الهدف منها عرض الشاشات بـ Mock Data.
+ *
+ * TODO(Backend): عمل Mapping من Shared Models (Field / Slot / Booking / User) لهذه النماذج
+ * داخل ViewModels الخاصة بـ Player عند ربط الـ Backend لاحقًا.
+ * ملاحظة: rating / reviewsCount / isFavorite / format غير موجودة في Field المشترك حاليًا،
+ * وتحتاج اتفاق الفريق قبل إضافتها للعقد.
+ */
+data class PlayerFieldUi(
+    val id: String,
+    val name: String,
+    val area: String,
+    val address: String,
+    val format: String,
+    val surfaceType: String,
+    val rating: Double,
+    val reviewsCount: Int,
+    val pricePerHour: Int,
+    val amenities: List<String>,
+    val photosCount: Int,
+    val isAvailableNow: Boolean,
+    val description: String = "",
+    val isFavorite: Boolean = false
+)
+
+data class PlayerDayUi(
+    val id: String,          // yyyy-MM-dd
+    val dayName: String,
+    val dayNumber: String,
+    val monthName: String
+)
+
+data class PlayerSlotUi(
+    val id: String,
+    val startTime: String,   // HH:mm
+    val endTime: String,     // HH:mm
+    val isAvailable: Boolean
+)
+
+enum class PlayerBookingStatus(val label: String) {
+    Upcoming("حجز نشط"),
+    Completed("مكتمل"),
+    NoShow("No-show"),
+    Disputed("اعتراض قيد المراجعة"),
+    Cancelled("ملغي")
+}
+
+data class PlayerBookingUi(
+    val id: String,
+    val fieldId: String,
+    val fieldName: String,
+    val area: String,
+    val dateLabel: String,
+    val timeRange: String,
+    val bookingCode: String,
+    val amount: Int,
+    val status: PlayerBookingStatus,
+    val playerArrived: Boolean = false,
+    val isRated: Boolean = false
+)
+
+data class PlayerProfileUi(
+    val name: String,
+    val email: String,
+    val phone: String,
+    val noShowCount: Int
+)
+
+fun formatEgp(amount: Int): String = "$amount ج.م"
