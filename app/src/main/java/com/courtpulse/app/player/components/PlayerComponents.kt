@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.courtpulse.app.player.model.PlayerFieldUi
 import com.courtpulse.app.player.model.formatEgp
+import com.courtpulse.app.ui.components.RemoteImage
 import java.util.Locale
 
 /**
@@ -472,10 +473,13 @@ fun PlayerFieldCard(
             .clickable(onClick = onClick)
     ) {
         Box {
-            FieldImagePlaceholder(
+            RemoteImage(
+                url = field.imageUrls.firstOrNull(),
+                contentDescription = field.name,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    .height(150.dp),
+                fallback = { FieldImagePlaceholder(modifier = Modifier.fillMaxSize()) }
             )
             RatingLabel(
                 rating = field.rating,

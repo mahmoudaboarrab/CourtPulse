@@ -45,6 +45,7 @@ import com.courtpulse.app.player.components.PlayerTheme
 import com.courtpulse.app.player.components.PlayerTopBar
 import com.courtpulse.app.player.model.MockPlayerData
 import com.courtpulse.app.player.model.PlayerProfileUi
+import com.courtpulse.app.ui.components.RemoteImage
 
 private const val MAX_NO_SHOW_STRIKES = 3
 
@@ -77,20 +78,24 @@ fun PlayerProfileScreen(
         ) {
             PlayerCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
+                    RemoteImage(
+                        url = profile.avatarUrl,
+                        contentDescription = "صورة البروفايل",
                         modifier = Modifier
                             .size(64.dp)
                             .clip(CircleShape)
                             .background(PlayerColors.PrimarySoft),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = profile.name.take(1),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                        fallback = {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = profile.name.take(1),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = profile.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(

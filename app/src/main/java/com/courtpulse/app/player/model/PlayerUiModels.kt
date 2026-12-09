@@ -23,7 +23,9 @@ data class PlayerFieldUi(
     val photosCount: Int,
     val isAvailableNow: Boolean,
     val description: String = "",
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    /** روابط صور الملعب؛ لو فاضية أو التحميل فشل بيظهر FieldImagePlaceholder. */
+    val imageUrls: List<String> = emptyList()
 )
 
 data class PlayerDayUi(
@@ -66,7 +68,9 @@ data class PlayerProfileUi(
     val name: String,
     val email: String,
     val phone: String,
-    val noShowCount: Int
+    val noShowCount: Int,
+    /** صورة البروفايل؛ لو null أو فشلت بيظهر أول حرف من الاسم. */
+    val avatarUrl: String? = null
 )
 
 fun formatEgp(amount: Int): String = "$amount ج.م"

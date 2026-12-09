@@ -1,5 +1,8 @@
 package com.courtpulse.app.player.model
 
+import com.courtpulse.app.util.SampleImages
+import java.util.Locale
+
 /**
  * بيانات تجريبية (Mock) لعرض شاشات Player فقط.
  * TODO(Backend): استبدال كل الاستخدامات ببيانات حقيقية من Firestore عبر ViewModels الخاصة بـ Player.
@@ -24,6 +27,7 @@ object MockPlayerData {
             pricePerHour = 250,
             amenities = listOf("إضاءة ليلية", "دُش", "باركنج", "كافيتيريا"),
             photosCount = 4,
+            imageUrls = SampleImages.fieldPhotos("arena-alpha", 4),
             isAvailableNow = true,
             description = "ملعب خماسي بنجيل صناعي حديث وإضاءة ليلية قوية، مناسب للمباريات الودية والدوريات.",
             isFavorite = true
@@ -40,6 +44,7 @@ object MockPlayerData {
             pricePerHour = 320,
             amenities = listOf("إضاءة ليلية", "دُش", "كافيتيريا"),
             photosCount = 3,
+            imageUrls = SampleImages.fieldPhotos("apex-rooftop", 3),
             isAvailableNow = true,
             description = "ملعب سباعي فوق السطح بإطلالة مميزة وتهوية ممتازة.",
             isFavorite = true
@@ -56,6 +61,7 @@ object MockPlayerData {
             pricePerHour = 400,
             amenities = listOf("إضاءة ليلية", "باركنج"),
             photosCount = 5,
+            imageUrls = SampleImages.fieldPhotos("metro-dome", 5),
             isAvailableNow = false,
             description = "ملعب كامل بنجيل طبيعي، مناسب للمباريات الكبيرة."
         ),
@@ -71,6 +77,7 @@ object MockPlayerData {
             pricePerHour = 220,
             amenities = listOf("إضاءة ليلية", "باركنج"),
             photosCount = 3,
+            imageUrls = SampleImages.fieldPhotos("nasr-stars", 3),
             isAvailableNow = true,
             description = "ملعب خماسي اقتصادي قريب من المواصلات."
         )
@@ -94,8 +101,9 @@ object MockPlayerData {
             else -> setOf(21)
         }
         return (17..23).map { hour ->
-            val start = "%02d:00".format(hour)
-            val end = if (hour == 23) "24:00" else "%02d:00".format(hour + 1)
+            // Locale.US: من غيره الأرقام ممكن تطلع هندي (٠١٧) على موبايل لغته عربي وتبوظ الـ slot id.
+            val start = "%02d:00".format(Locale.US, hour)
+            val end = if (hour == 23) "24:00" else "%02d:00".format(Locale.US, hour + 1)
             PlayerSlotUi(
                 id = "${dayId}_$start",
                 startTime = start,
@@ -153,10 +161,11 @@ object MockPlayerData {
     )
 
     val profile = PlayerProfileUi(
-        name = "أحمد طارق",
-        email = "ahmed.tarek@courtpulse.eg",
-        phone = "+20 100 000 0000",
-        noShowCount = 1
+        name = "أحمد محمد",
+        email = "user.test@example.com",
+        phone = "01000000001",
+        noShowCount = 1,
+        avatarUrl = SampleImages.PLAYER_AVATAR
     )
 
     fun field(fieldId: String): PlayerFieldUi = fields.firstOrNull { it.id == fieldId } ?: fields.first()
