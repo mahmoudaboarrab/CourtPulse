@@ -1,14 +1,14 @@
 [versions]
 agp = "9.0.1"
 kotlin = "2.3.10"
-ksp = "2.3.10-2.0.4" # TODO Ibrahim: تأكد من الإصدار الصحيح المتوافق مع Kotlin 2.3.10 عند أول Gradle Sync
+ksp = "2.3.6" # TODO Ibrahim: تأكد من الإصدار الصحيح المتوافق مع Kotlin 2.3.10 عند أول Gradle Sync
 coreKtx = "1.16.0"
 lifecycleRuntimeKtx = "2.9.0"
 lifecycleComposeUtils = "2.8.4"
 activityCompose = "1.10.1"
 composeBom = "2026.03.00"
 navigationCompose = "2.8.4"
-hilt = "2.52"
+hilt = "2.61"
 hiltNavigationCompose = "1.2.0"
 hiltWork = "1.2.0" # متوافقة مع Hilt 2.52 - مطلوبة لـ ReminderWorker (HiltWorker + WorkManager)
 firebaseBom = "33.1.2"

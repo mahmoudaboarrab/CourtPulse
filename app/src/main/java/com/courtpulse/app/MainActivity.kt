@@ -9,11 +9,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.courtpulse.app.owner.navigation.OwnerNavHost
 import com.courtpulse.app.ui.theme.CourtPulseTheme
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * نقطة الدخول الرئيسية. تعرض حاليًا فقط Owner Module عبر OwnerNavHost
  * (لا يوجد منطق اختيار Owner/Player أو تسجيل دخول هنا بعد — خارج نطاق Navigation الحالية).
  */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
