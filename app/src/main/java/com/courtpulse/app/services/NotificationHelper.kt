@@ -67,7 +67,11 @@ object NotificationHelper {
         title: String,
         body: String
     ) {
-        if (!hasNotificationPermission(context)) return
+        // فحص صريح داخل نفس الدالة (Lint: MissingPermission) — على Android 13+ فقط.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) return
 
         val resolvedChannelId = if (channelId == CHANNEL_BOOKINGS_REMINDERS || channelId == CHANNEL_GENERAL) {
             channelId
@@ -83,7 +87,11 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+        } catch (e: SecurityException) {
+            // الصلاحية اتسحبت بين الفحص والعرض — نتجاهل بأمان بدون Crash.
+        }
     }
 
     /** يبني ويعرض إشعار تذكير حجز محدد (يُستدعى من [ReminderWorker]). */

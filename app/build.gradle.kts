@@ -77,3 +77,11 @@ dependencies {
 
     implementation(libs.coil.compose)
 }
+
+// Firebase لازم يتهيأ من google-services.json، وإلا FirebaseAuth.getInstance() هيعمل Crash أول ما التطبيق يفتح.
+// الـ plugin بيتطبق أوتوماتيك لما الملف يتحط في app/google-services.json.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+} else {
+    logger.warn("WARNING: app/google-services.json مش موجود — التطبيق هيعمل Crash عند التشغيل لحد ما تضيفه من Firebase Console.")
+}

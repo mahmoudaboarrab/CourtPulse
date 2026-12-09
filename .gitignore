@@ -9,3 +9,6 @@
 .cxx
 *.apk
 *.aab
+
+# Firebase config (placeholder locally - replace with the real file from Firebase Console)
+app/google-services.json
