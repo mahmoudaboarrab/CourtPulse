@@ -11,13 +11,13 @@ import com.courtpulse.app.services.NotificationHelper
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.courtpulse.app.owner.navigation.OwnerNavHost
+import com.courtpulse.app.player.navigation.PlayerNavHost
 import com.courtpulse.app.ui.theme.CourtPulseTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * نقطة الدخول الرئيسية. تعرض حاليًا فقط Owner Module عبر OwnerNavHost
- * (لا يوجد منطق اختيار Owner/Player أو تسجيل دخول هنا بعد — خارج نطاق Navigation الحالية).
+ * نقطة الدخول الرئيسية. بتبدأ بـ Player Module (Splash ← Login ← Terms ← Home) بـ Mock Data،
+ * وOwner Module بيتفتح من البروفايل ("سجّل ملعبك"). TODO(Backend): تسجيل دخول حقيقي واختيار الدور.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CourtPulseTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    OwnerNavHost()
+                    PlayerNavHost()
                 }
             }
         }

@@ -26,11 +26,15 @@ import java.time.LocalDate
  */
 @Composable
 fun OwnerNavHost(
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    // افتراضيًا Dashboard زي ما كان؛ Player Profile بيفتح Owner على REGISTRATION مباشرة.
+    startDestination: String = OwnerRoutes.DASHBOARD,
+    // بيتنادى لما مفيش شاشة Owner نرجع لها (مثلاً بعد التسجيل لو REGISTRATION هي البداية).
+    onExit: () -> Unit = {}
 ) {
     NavHost(
         navController = navController,
-        startDestination = OwnerRoutes.DASHBOARD
+        startDestination = startDestination
     ) {
         composable(OwnerRoutes.DASHBOARD) {
             OwnerDashboardScreen(
@@ -93,7 +97,7 @@ fun OwnerNavHost(
 
         composable(OwnerRoutes.REGISTRATION) {
             OwnerRegistrationScreen(
-                onRegistered = { navController.popBackStack() }
+                onRegistered = { if (!navController.popBackStack()) onExit() }
             )
         }
 
