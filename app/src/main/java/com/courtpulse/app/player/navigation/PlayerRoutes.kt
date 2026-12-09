@@ -28,6 +28,8 @@ object PlayerRoutes {
     const val BOOKING_SUCCESS = "player/success/{$ARG_FIELD_ID}/{$ARG_DAY_ID}/{$ARG_SLOT_IDS}"
     const val RATE_FIELD = "player/rate/{$ARG_BOOKING_ID}"
     const val OWNER_MODULE = "player/owner"
+    // Owner Dashboard مباشرة بعد دخول حساب صاحب ملعب (حساب الاختبار owner.test في Debug).
+    const val OWNER_HOME = "player/owner/home"
 
     private const val SLOT_SEPARATOR = ","
 

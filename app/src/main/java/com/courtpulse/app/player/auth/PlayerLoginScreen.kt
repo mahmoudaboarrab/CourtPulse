@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,10 @@ import com.courtpulse.app.player.components.PlayerTextField
 import com.courtpulse.app.player.components.PlayerTextStyles
 import com.courtpulse.app.player.components.PlayerTheme
 import com.courtpulse.app.player.components.PlayerTopBar
+import android.util.Log
+import com.courtpulse.app.dev.TestAccounts
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val OTP_LENGTH = 6
 private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
@@ -55,12 +61,21 @@ private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,
 @Composable
 fun PlayerLoginScreen(
     onBack: () -> Unit,
-    onLoggedIn: () -> Unit
+    onLoggedIn: () -> Unit,
+    // حساب صاحب ملعب (حسابات الاختبار في Debug) بيروح على Owner Dashboard.
+    onOwnerLoggedIn: () -> Unit = onLoggedIn
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var codeSent by rememberSaveable { mutableStateOf(false) }
     var otp by rememberSaveable { mutableStateOf("") }
     val emailValid = EMAIL_REGEX.matches(email.trim())
+
+    // حسابات الاختبار (@example.com) — Debug بس (ENABLED = false في Release): دخول مباشر بالإيميل والباسورد من غير OTP.
+    val isTestAccount = TestAccounts.ENABLED && TestAccounts.isTestAccount(email)
+    var password by rememberSaveable { mutableStateOf("") }
+    var signingIn by rememberSaveable { mutableStateOf(false) }
+    var loginError by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -107,7 +122,43 @@ fun PlayerLoginScreen(
                 isError = email.isNotBlank() && !emailValid,
                 supportingText = if (email.isNotBlank() && !emailValid) "صيغة البريد غير صحيحة" else null
             )
-            if (!codeSent) {
+            if (isTestAccount) {
+                PlayerTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        loginError = null
+                    },
+                    label = "كلمة المرور",
+                    keyboardType = KeyboardType.Password,
+                    visualTransformation = PasswordVisualTransformation(),
+                    isError = loginError != null,
+                    supportingText = loginError ?: "حساب اختبار: دخول مباشر من غير كود تحقق"
+                )
+                PlayerPrimaryButton(
+                    text = if (signingIn) "جاري الدخول..." else "دخول",
+                    onClick = {
+                        signingIn = true
+                        loginError = null
+                        scope.launch {
+                            try {
+                                when (TestAccounts.signIn(email, password)) {
+                                    TestAccounts.Role.OWNER -> onOwnerLoggedIn()
+                                    TestAccounts.Role.PLAYER -> onLoggedIn()
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w("PlayerLogin", "Test account sign-in failed", e)
+                                loginError = "فشل الدخول: اتأكد من الباسورد وإن Email/Password متفعّل في Firebase"
+                            } finally {
+                                signingIn = false
+                            }
+                        }
+                    },
+                    enabled = emailValid && password.isNotEmpty() && !signingIn
+                )
+            } else if (!codeSent) {
                 PlayerPrimaryButton(
                     text = "إرسال كود التحقق",
                     onClick = { codeSent = true },

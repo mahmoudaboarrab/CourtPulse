@@ -45,6 +45,7 @@ import com.courtpulse.app.player.components.PlayerTheme
 import com.courtpulse.app.player.components.RatingLabel
 import com.courtpulse.app.player.model.MockPlayerData
 import com.courtpulse.app.player.model.formatEgp
+import com.courtpulse.app.ui.components.RemoteImage
 
 /**
  * شاشة Player 5 من 11: تفاصيل الملعب (التصميم: 5._court_details.html).
@@ -64,7 +65,8 @@ fun PlayerFieldDetailsScreen(
         MockPlayerData.slotsFor(MockPlayerData.days.first().id).filter { it.isAvailable }.take(4)
     }
     var photoIndex by rememberSaveable(fieldId) { mutableIntStateOf(0) }
-    val photosCount = field.photosCount.coerceAtLeast(1)
+    val photos = field.imageUrls
+    val photosCount = photos.size.takeIf { it > 0 } ?: field.photosCount.coerceAtLeast(1)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -73,12 +75,20 @@ fun PlayerFieldDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             Box {
-                FieldImagePlaceholder(
+                // معرض الصور: الضغط بيعرض الصورة اللي بعدها، ولو الصورة فشلت بيظهر الـ Placeholder.
+                RemoteImage(
+                    url = photos.getOrNull(photoIndex),
+                    contentDescription = "${field.name} - صورة ${photoIndex + 1}",
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(260.dp)
                         .clickable { photoIndex = (photoIndex + 1) % photosCount },
-                    label = "اضغط لعرض الصورة التالية"
+                    fallback = {
+                        FieldImagePlaceholder(
+                            modifier = Modifier.fillMaxSize(),
+                            label = "اضغط لعرض الصورة التالية"
+                        )
+                    }
                 )
                 Row(
                     modifier = Modifier

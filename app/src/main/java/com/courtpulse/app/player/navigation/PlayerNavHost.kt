@@ -94,7 +94,12 @@ fun PlayerNavHost(
             composable(PlayerRoutes.LOGIN) {
                 PlayerLoginScreen(
                     onBack = { navController.popBackStack() },
-                    onLoggedIn = { navController.navigate(PlayerRoutes.TERMS_ACCEPT) }
+                    onLoggedIn = { navController.navigate(PlayerRoutes.TERMS_ACCEPT) },
+                    onOwnerLoggedIn = {
+                        navController.navigate(PlayerRoutes.OWNER_HOME) {
+                            popUpTo(PlayerRoutes.SPLASH) { inclusive = true }
+                        }
+                    }
                 )
             }
 
@@ -233,6 +238,15 @@ fun PlayerNavHost(
                         navController.popBackStack()
                     }
                 )
+            }
+
+            composable(PlayerRoutes.OWNER_HOME) {
+                CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+                    OwnerNavHost(
+                        startDestination = OwnerRoutes.DASHBOARD,
+                        onExit = { navController.popBackStack() }
+                    )
+                }
             }
 
             composable(PlayerRoutes.OWNER_MODULE) {
