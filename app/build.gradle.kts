@@ -1,15 +1,10 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
 }
-
-// مصدر البيانات: true = FakeBackend (بيانات وهمية جوه التطبيق)، false = RemoteBackend (Retrofit → Laravel).
-// ممكن تغيّره من سطر الأوامر من غير ما تعدّل أي ملف:  ./gradlew installDebug -PuseFakeBackend=false
-val useFakeBackend: Boolean = (project.findProperty("useFakeBackend")?.toString() ?: "true").toBoolean()
-// عنوان الـ API (لازم ينتهي بـ /). على الموبايل الحقيقي: adb reverse tcp:8000 tcp:8000
-val apiBaseUrl: String = project.findProperty("apiBaseUrl")?.toString() ?: "http://localhost:8000/"
 
 android {
     namespace = "com.courtpulse.app"
@@ -21,21 +16,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-
-        buildConfigField("boolean", "USE_FAKE_BACKEND", useFakeBackend.toString())
-        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-        // FCM auto-init مقفول في وضع الـ Fake (مفيش سيرفر يستقبل التوكن الحقيقي).
-        manifestPlaceholders["fcmAutoInit"] = (!useFakeBackend).toString()
-    }
-
-    // إجبار النظام على إنتاج APK واحد شامل
-    splits {
-        abi {
-            isEnable = false
-            reset()
-            include("x86", "x86_64", "armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
-        }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -55,47 +36,65 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            test.maxHeapSize = "1536m"
+        }
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.incremental", "true")
+    arg("room.generateKotlin", "true")
 }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
 
-    // Firebase: Messaging (FCM) بس. Firestore / Storage / Auth اتشالوا — الباك اند بقى REST (Laravel).
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.messaging)
-    implementation(libs.kotlinx.coroutines.play.services)
-
-    // Remote backend (Retrofit + Gson). Gson كمان بيستخدمه FakeBackend لحفظ البيانات الوهمية في ملف.
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.gson)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
     implementation(libs.coil.compose)
-}
 
-// FCM اختياري: لو app/google-services.json موجود يتطبق الـ plugin، ولو مش موجود التطبيق بيشتغل عادي
-// (FcmTokenSync بيتأكد إن FirebaseApp متهيأ قبل أي استدعاء، وإلا بيتخطى بهدوء).
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
-} else {
-    logger.lifecycle("INFO: app/google-services.json مش موجود — FCM هيتعطل بهدوء، وباقي التطبيق شغال عادي.")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.turbine)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.room.testing)
 }

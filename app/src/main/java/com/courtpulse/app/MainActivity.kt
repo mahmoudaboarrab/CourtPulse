@@ -1,45 +1,72 @@
 package com.courtpulse.app
 
-import android.Manifest
-import android.os.Build
+import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
-import com.courtpulse.app.services.NotificationHelper
-import com.courtpulse.app.ui.app.AppRoot
-import com.courtpulse.app.ui.app.AppViewModel
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.courtpulse.app.core.AppLanguage
+import com.courtpulse.app.core.SettingsStore
+import com.courtpulse.app.core.withLanguage
+import com.courtpulse.app.notifications.Notifier
+import com.courtpulse.app.ui.AppRoot
+import com.courtpulse.app.ui.AppViewModel
+import com.courtpulse.app.ui.common.LocalAppLanguage
+import com.courtpulse.app.ui.common.LocalNow
 import com.courtpulse.app.ui.theme.CourtPulseTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
-/** نقطة الدخول: تسجيل دخول (OTP + اختيار الدور + دخول سريع تجريبي) ← شاشات اللاعب / المالك / الأدمن. */
+/**
+ * Single activity. The language is applied in [attachBaseContext] (strings + layout direction);
+ * when the user switches language the activity is recreated, which flips RTL/LTR instantly
+ * while keeping the navigation back stack.
+ */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var notifier: Notifier
 
-    private val vm: AppViewModel by viewModels()
+    private var appliedLanguage: AppLanguage = AppLanguage.AR
 
-    // Android 13+: من غير POST_NOTIFICATIONS تذكيرات الحجز مش هتظهر (من غير crash).
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestNotificationPermissionIfNeeded()
-        enableEdgeToEdge()
-        setContent {
-            CourtPulseTheme {
-                AppRoot(vm)
-            }
-        }
+    override fun attachBaseContext(newBase: Context) {
+        appliedLanguage = SettingsStore.readLanguageBlocking(newBase)
+        super.attachBaseContext(newBase.withLanguage(appliedLanguage))
     }
 
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !NotificationHelper.hasNotificationPermission(this)
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        setContent {
+            val vm: AppViewModel = hiltViewModel()
+            val state by vm.state.collectAsStateWithLifecycle()
+            val wanted = state?.settings?.language
+            LaunchedEffect(wanted) {
+                if (wanted != null && wanted != appliedLanguage) {
+                    notifier.createChannels(wanted)
+                    recreate()
+                }
+            }
+            CourtPulseTheme(appliedLanguage) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (appliedLanguage == AppLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    LocalAppLanguage provides appliedLanguage,
+                    LocalNow provides (state?.now ?: System.currentTimeMillis()),
+                ) {
+                    AppRoot(vm, state)
+                }
+            }
         }
     }
 }

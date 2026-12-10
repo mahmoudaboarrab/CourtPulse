@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "356312950691",
+    "project_id": "courtpulse-aff0a",
+    "storage_bucket": "courtpulse-aff0a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:356312950691:android:7108d05d8157856a0edc16",
+        "android_client_info": {
+          "package_name": "com.courtpulse.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAfr0J_8Du0dpKWdRSnp2Pw0n0CNiLDGHQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

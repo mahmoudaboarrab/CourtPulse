@@ -1,3 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English (second language). Arabic lives in values-ar/. -->
 <resources>
     <string name="app_name">CourtPulse</string>
+
+    <!-- Common -->
+    <string name="action_retry">Try again</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_star">%1$d stars</string>
+    <string name="state_error_title">Connection problem</string>
+    <string name="state_error_body">Check your connection and try again.</string>
+    <string name="price_egp">EGP %1$d</string>
+    <string name="format_vs">%1$d-a-side</string>
+    <string name="working_hours_daily">Daily %1$s</string>
+    <string name="policy_cancel_body_court">Free cancellation up to 4 hours before the slot; after that it counts as a No-show.</string>
+
+    <!-- Areas -->
+    <string name="area_new_cairo">New Cairo</string>
+    <string name="area_nasr_city">Nasr City</string>
+    <string name="area_maadi">Maadi</string>
+    <string name="area_zamalek">Zamalek</string>
+    <string name="area_giza">Giza</string>
+    <string name="area_october">6th of October</string>
+    <string name="area_alexandria">Alexandria</string>
+    <string name="area_tanta">Tanta</string>
+
+    <!-- Surfaces -->
+    <string name="surface_artificial">Artificial turf</string>
+    <string name="surface_natural">Natural grass</string>
+    <string name="surface_tartan">Tartan</string>
+
+    <!-- Errors -->
+    <string name="err_network">No connection, please try again.</string>
+    <string name="err_slot_taken">This slot just got taken. Pick another one.</string>
+    <string name="err_slot_closed">The owner closed this slot.</string>
+    <string name="err_slot_past">This slot is already in the past.</string>
+    <string name="err_invalid_email">Enter a valid email.</string>
+    <string name="err_invalid_otp">Wrong code. Check it and try again.</string>
+    <string name="err_resend_cooldown">Please wait before requesting a new code.</string>
+    <string name="err_banned">Your account is suspended for repeated no-shows.</string>
+    <string name="err_no_show_too_early">You can report a No-show only 30 minutes after the slot starts.</string>
+    <string name="err_booked_slot_locked">A booked slot can\'t be closed.</string>
+    <string name="err_past_slot_locked">A past slot can\'t be changed.</string>
+    <string name="err_already_rated">You already rated this booking.</string>
+    <string name="err_not_attended">Rating opens after the owner confirms your attendance.</string>
+    <string name="err_im_here_too_early">"I\'m here" works only within 1 hour of the slot.</string>
+    <string name="err_invalid_state">This action isn\'t available right now.</string>
+    <string name="err_validation">Please check the required fields.</string>
+    <string name="err_not_found">We couldn\'t find that.</string>
+    <string name="err_not_signed_in">Please sign in first.</string>
+
+    <!-- Notification channels -->
+    <string name="channel_bookings">Bookings</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_no_show">No-show alerts</string>
+    <string name="channel_owner">Court owner</string>
+    <string name="channel_auth">Sign-in code</string>
+
+    <!-- Notifications -->
+    <string name="notif_otp_title">Your CourtPulse code</string>
+    <string name="notif_otp_body">Your code is %1$s</string>
+    <string name="notif_booking_title">Booking confirmed ✅</string>
+    <string name="notif_booking_body">%1$s • %2$s • %3$s — booking code %4$s</string>
+    <string name="notif_reminder_title">Your match is in 1 hour ⚽</string>
+    <string name="notif_reminder_body">%1$s • %2$s — code %3$s</string>
+    <string name="notif_arrived_title">Player has arrived</string>
+    <string name="notif_arrived_body">%1$s arrived for %2$s (code %3$s). Confirm the cash payment.</string>
+    <string name="notif_attended_title">Attendance confirmed</string>
+    <string name="notif_attended_body">Rate your experience at %1$s.</string>
+    <string name="notif_warning_title">No-show warning</string>
+    <string name="notif_warning_body">A No-show was reported (%1$d/%2$d). At 3 reports your account is suspended.</string>
+    <string name="notif_banned_title">Account suspended</string>
+    <string name="notif_banned_body">Your account was suspended after 3 No-show reports.</string>
+    <string name="notif_objection_title">New objection to a report</string>
+    <string name="notif_objection_body">%1$s objected to a No-show report.</string>
+    <string name="notif_objection_accepted_title">Objection accepted</string>
+    <string name="notif_objection_accepted_body">The report was cancelled and won\'t count against you.</string>
+    <string name="notif_objection_rejected_title">Objection rejected</string>
+    <string name="notif_objection_rejected_body">The owner rejected the objection; the report stands.</string>
+    <string name="notif_app_approved_title">Your court was approved 🏟️</string>
+    <string name="notif_app_approved_body">The "My court" tab is now available.</string>
+    <string name="notif_app_rejected_title">Court application rejected</string>
+    <string name="notif_app_rejected_body">Reason: %1$s</string>
+    <string name="notif_test_title">Test notification</string>
+    <string name="notif_test_body">Notifications are working 👌</string>
+
+    <!-- Share -->
+    <string name="share_booking_text">⚽ CourtPulse booking\nBooking code: *%1$s*\nCourt: %2$s\nDay: %3$s\nTime: %4$s\nAddress: %5$s\nPrice: %6$s (cash at the court)\nMap: %7$s</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_bookings">My bookings</string>
+    <string name="tab_owner">My court</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="tab_profile">Profile</string>
+
+    <!-- Splash / Terms / Login -->
+    <string name="lang_toggle">عربي / EN</string>
+    <string name="splash_image_cd">Night football pitch with green neon lights</string>
+    <string name="splash_ready">Courts ready to book</string>
+    <string name="splash_tagline">Book your court in seconds</string>
+    <string name="splash_body">The fastest way to book 5- and 7-a-side courts in Egypt, with instant confirmation and live slots.</string>
+    <string name="action_start">Start</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="terms_header">Play &amp; booking rules</string>
+    <string name="terms_title">Terms &amp; cancellation policy</string>
+    <string name="terms_intro">We guarantee accurate slots for everyone. Please review the attendance and cancellation rules before continuing.</string>
+    <string name="terms_cancel_title">Strict cancellation policy</string>
+    <string name="terms_cancel_body">Free cancellation up to 4 hours before the slot; after that it counts as a No-show</string>
+    <string name="terms_strikes_title">3-Strike Ban</string>
+    <string name="terms_strikes_body">3 No-shows automatically suspend the account from booking for 30 days, to keep slots reliable.</string>
+    <string name="terms_arrival_title">Arrive before the match</string>
+    <string name="terms_arrival_body">Please be at the court at least 10 minutes before your slot to check in.</string>
+    <string name="terms_accept">I agree &amp; continue</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Sign in with your email to receive a 6-digit verification code.</string>
+    <string name="login_email_label">Email</string>
+    <string name="login_send_code">Send verification code</string>
+    <string name="login_otp_label">Enter the code (6 digits)</string>
+    <string name="login_resend">Resend code</string>
+    <string name="login_resend_in">Resend in %1$s</string>
+    <string name="login_verify">Verify &amp; sign in</string>
+    <string name="login_or">or</string>
+    <string name="login_google">Continue with Google</string>
+    <string name="login_code_sent">We sent the code to %1$s</string>
+    <string name="login_debug_otp_hint">Debug build: the code is %1$s</string>
+    <string name="google_picker_title">Choose a Google account</string>
+    <string name="google_picker_body">to continue to CourtPulse</string>
 </resources>

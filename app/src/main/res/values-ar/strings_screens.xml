@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic copy for the player / owner / admin / Dev Tools screens (taken from the Stitch HTML where available). -->
+<resources>
+    <!-- Actions -->
+    <string name="action_book_now">احجز الآن</string>
+    <string name="action_clear_filters">مسح الفلاتر</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_copy">نسخ</string>
+    <string name="action_details">التفاصيل</string>
+    <string name="action_explore">استكشف الملاعب</string>
+    <string name="action_im_here">أنا موجود</string>
+    <string name="action_keep">لا، خليه</string>
+    <string name="action_logout">تسجيل خروج</string>
+    <string name="action_maps">الخريطة</string>
+    <string name="action_object">اعتراض</string>
+    <string name="action_rate">قيّم</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_terms">الشروط وسياسة الإلغاء</string>
+    <string name="action_whatsapp">واتساب</string>
+    <string name="copied">تم النسخ</string>
+    <string name="whatsapp_fallback">واتساب مش متسطب، اختار طريقة مشاركة تانية.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_decrease">تقليل</string>
+    <string name="cd_increase">زيادة</string>
+    <string name="cd_favorite_add">إضافة للمفضلة</string>
+    <string name="cd_favorite_remove">إزالة من المفضلة</string>
+    <string name="cd_remove_photo">حذف الصورة</string>
+
+    <!-- Amenities -->
+    <string name="amenity_light">إضاءة ليلية</string>
+    <string name="amenity_shower">دُش</string>
+    <string name="amenity_parking">باركنج</string>
+    <string name="amenity_cafeteria">كافيتيريا</string>
+
+    <!-- Labels / prices -->
+    <string name="label_code">كود الحجز</string>
+    <string name="label_date">التاريخ</string>
+    <string name="label_day">اليوم</string>
+    <string name="label_payment">الدفع</string>
+    <string name="label_price">السعر</string>
+    <string name="label_time">الوقت</string>
+    <string name="payment_cash">كاش في الملعب</string>
+    <string name="per_hour">/ ساعة</string>
+    <string name="price_any">أي سعر</string>
+    <string name="price_between">%1$d – %2$d ج.م</string>
+    <string name="price_cash">%1$s كاش</string>
+    <string name="price_over">أكتر من %1$d ج.م</string>
+    <string name="price_per_hour">%1$s / ساعة</string>
+    <string name="price_under">أقل من %1$d ج.م</string>
+
+    <!-- Home / filters -->
+    <string name="home_search_placeholder">ابحث عن ملعب أو منطقة…</string>
+    <string name="home_empty_title">مفيش ملاعب مطابقة</string>
+    <string name="home_empty_body">جرب تغير الفلاتر أو كلمة البحث.</string>
+    <string name="filter_area">المنطقة</string>
+    <string name="filter_area_all">كل المناطق</string>
+    <string name="filter_area_title">اختار المنطقة</string>
+    <string name="filter_available_now">متاح الآن</string>
+    <string name="filter_price">السعر</string>
+    <string name="filter_price_title">نطاق السعر</string>
+
+    <!-- Court details -->
+    <string name="court_facilities">المرافق</string>
+    <string name="court_hour_price">سعر الساعة</string>
+    <string name="court_no_slots_today">مفيش مواعيد متاحة النهارده</string>
+    <string name="court_open_maps">افتح في الخريطة</string>
+    <string name="court_pick_slot">اختار ميعاد</string>
+    <string name="court_policy_title">سياسة الإلغاء</string>
+    <string name="court_policy_strikes_suffix">3 بلاغات عدم حضور = إيقاف الحساب.</string>
+    <string name="court_slots_today">مواعيد النهارده</string>
+
+    <!-- Slot picker / success -->
+    <string name="slot_title">اختار الميعاد</string>
+    <string name="slot_pick_day">اختار اليوم</string>
+    <string name="slot_select_hint">اختار ساعة متاحة</string>
+    <string name="slot_available">متاح</string>
+    <string name="slot_none_day">مفيش مواعيد في اليوم ده</string>
+    <string name="slot_duration">ساعة واحدة</string>
+    <string name="slot_pay_cash">الدفع كاش في الملعب</string>
+    <string name="slot_confirm">تأكيد الحجز</string>
+    <string name="success_title">تم الحجز بنجاح!</string>
+    <string name="success_subtitle">ورّي الكود ده لصاحب الملعب وادفع كاش هناك.</string>
+    <string name="success_code_label">كود الحجز</string>
+    <string name="success_my_bookings">حجوزاتي</string>
+
+    <!-- My bookings -->
+    <string name="bookings_tab_current">الحالية</string>
+    <string name="bookings_tab_past">السابقة</string>
+    <string name="bookings_empty_current_title">مفيش حجوزات حالية</string>
+    <string name="bookings_empty_past_title">مفيش حجوزات سابقة</string>
+    <string name="bookings_empty_body">احجز ملعبك الجاي في ثواني.</string>
+    <string name="status_confirmed">مؤكد</string>
+    <string name="status_attended">حضر</string>
+    <string name="status_cancelled">ملغي</string>
+    <string name="status_no_show">No-show</string>
+    <string name="arrived_at">وصلت الساعة %1$s</string>
+    <string name="im_here_sent">تم إبلاغ صاحب الملعب إنك وصلت</string>
+    <string name="report_badge">بلاغ %1$d/%2$d</string>
+    <string name="rated_label">اتقيّم</string>
+    <string name="cancel_title">إلغاء الحجز؟</string>
+    <string name="cancel_free_body">الإلغاء مجاني لأن فاضل أكتر من 4 ساعات على الميعاد.</string>
+    <string name="cancel_late_body">فاضل أقل من 4 ساعات على الميعاد، الإلغاء دلوقتي هيتحسب No-show (إنذار).</string>
+    <string name="cancel_confirm">تأكيد الإلغاء</string>
+    <string name="cancelled_free">تم إلغاء الحجز مجاناً</string>
+    <string name="cancelled_late">تم الإلغاء واتحسب No-show</string>
+
+    <!-- Rating -->
+    <string name="rate_title">قيّم الملعب</string>
+    <string name="rate_question">إيه رأيك في الملعب؟</string>
+    <string name="rate_comment_label">تعليق (اختياري)</string>
+    <string name="rate_comment_placeholder">احكي تجربتك في الملعب…</string>
+    <string name="rate_submit">إرسال التقييم</string>
+    <string name="rate_thanks">شكراً على تقييمك!</string>
+    <string name="rate_locked">التقييم متاح بعد تأكيد الحضور</string>
+
+    <!-- Favorites -->
+    <string name="favorites_empty_title">مفيش ملاعب في المفضلة</string>
+    <string name="favorites_empty_body">دوس على القلب في أي ملعب علشان يظهر هنا.</string>
+
+    <!-- Objection (player) -->
+    <string name="objection_title">الاعتراض على بلاغ عدم الحضور</string>
+    <string name="objection_strike_chip">تحذير %1$d/%2$d</string>
+    <string name="objection_warning_title">تم تسجيل بلاغ عدم حضور</string>
+    <string name="objection_warning_body">صاحب الملعب بلّغ إنك محضرتش الميعاد ده. لو كنت موجود فعلاً، ابعت اعتراض وهو هيراجعه.</string>
+    <string name="objection_details">تفاصيل الحجز</string>
+    <string name="objection_note_label">ملاحظة (اختياري)</string>
+    <string name="objection_note_placeholder">اكتب أي تفاصيل تساعد صاحب الملعب يراجع البلاغ…</string>
+    <string name="objection_submit">أنا كنت موجود</string>
+    <string name="objection_sent">تم إرسال اعتراضك لصاحب الملعب</string>
+    <string name="objection_pending_badge">الاعتراض قيد المراجعة</string>
+    <string name="objection_accepted_badge">الاعتراض اتقبل</string>
+    <string name="objection_rejected_badge">الاعتراض اترفض</string>
+    <string name="objection_status_pending">اعتراضك مستني رد صاحب الملعب.</string>
+    <string name="objection_status_accepted">صاحب الملعب قبل اعتراضك واتلغى البلاغ.</string>
+    <string name="objection_status_rejected">صاحب الملعب رفض الاعتراض والبلاغ لسه محسوب.</string>
+
+    <!-- Event log -->
+    <string name="log_title">سجل الأحداث</string>
+    <string name="log_booked">تم الحجز</string>
+    <string name="log_cancelled">تم الإلغاء</string>
+    <string name="log_arrived">اللاعب وصل</string>
+    <string name="log_attended">تم تأكيد الدفع والحضور</string>
+    <string name="log_reported">بلاغ عدم حضور</string>
+    <string name="log_objection">اعتراض من اللاعب</string>
+    <string name="log_accepted">تم قبول الاعتراض</string>
+    <string name="log_rejected">تم رفض الاعتراض</string>
+    <string name="log_banned">تم إيقاف الحساب</string>
+    <string name="log_unbanned">تم رفع الإيقاف</string>
+
+    <!-- Banned -->
+    <string name="banned_title">حسابك موقوف</string>
+    <string name="banned_body">حسابك موقوف لحد %1$s بسبب 3 بلاغات عدم حضور.</string>
+    <string name="banned_strikes">الإنذارات</string>
+    <string name="banned_reports">البلاغات المسجلة</string>
+    <string name="banned_object_hint">لو كنت موجود فعلاً، اعترض على البلاغ وصاحب الملعب هيراجعه. قبول الاعتراض بيرفع الإيقاف.</string>
+
+    <!-- Profile -->
+    <string name="profile_badge_player">لاعب</string>
+    <string name="profile_badge_owner">صاحب ملعب</string>
+    <string name="profile_badge_admin">أدمن</string>
+    <string name="profile_edit">تعديل البيانات</string>
+    <string name="profile_name">الاسم</string>
+    <string name="profile_phone">رقم التليفون</string>
+    <string name="profile_saved">تم حفظ البيانات</string>
+    <string name="profile_settings">الإعدادات</string>
+    <string name="profile_language">اللغة</string>
+    <string name="profile_strikes">إنذارات عدم الحضور</string>
+    <string name="profile_cta_title">سجل ملعبك 🏟️</string>
+    <string name="profile_cta_body">انضم لـ CourtPulse واستقبل حجوزات أكتر لملعبك.</string>
+    <string name="profile_cta_button">ابدأ الآن</string>
+    <string name="profile_cta_pending_body">طلبك قيد المراجعة، هنبلغك أول ما يتقبل.</string>
+    <string name="profile_cta_rejected_body">طلبك اترفض، عدّله وابعته تاني.</string>
+    <string name="profile_cta_view">عرض حالة الطلب</string>
+    <string name="profile_owner_title">ملعبك جاهز</string>
+    <string name="profile_owner_body">أدر الحجوزات والمواعيد وبيانات ملعبك.</string>
+    <string name="profile_owner_button">افتح ملعبي</string>
+
+    <!-- Apply form -->
+    <string name="apply_title">فورم سجل ملعبك</string>
+    <string name="apply_photos">صور الملعب</string>
+    <string name="apply_photos_hint">ارفع 3 إلى 5 صور للملعب</string>
+    <string name="apply_add_photo">إضافة صورة</string>
+    <string name="apply_sample_photos">استخدم صور تجريبية</string>
+    <string name="apply_err_photos">لازم ترفع من 3 إلى 5 صور للملعب.</string>
+    <string name="apply_court_name">اسم الملعب</string>
+    <string name="apply_court_name_ph">مثال: ملعب الأبطال</string>
+    <string name="apply_address">العنوان ولينك الخريطة</string>
+    <string name="apply_address_ph">مثال: شارع البحر، طنطا</string>
+    <string name="apply_maps_ph">لينك جوجل ماب</string>
+    <string name="apply_phone">رقم التليفون</string>
+    <string name="apply_surface">نوع الأرضية</string>
+    <string name="apply_price">السعر في الساعة (ج.م)</string>
+    <string name="apply_hours">مواعيد العمل</string>
+    <string name="apply_hours_ph">يومياً من 4:00 عصراً حتى 2:00 صباحاً</string>
+    <string name="apply_amenities">المرافق المتاحة</string>
+    <string name="apply_submit">إرسال الطلب للمراجعة</string>
+    <string name="apply_submitted">تم إرسال طلبك للمراجعة</string>
+
+    <!-- Application status -->
+    <string name="app_status_title">حالة طلب تسجيل الملعب</string>
+    <string name="app_submitted_at">تاريخ التقديم</string>
+    <string name="app_pending_title">طلبك قيد المراجعة</string>
+    <string name="app_pending_body">فريق CourtPulse بيراجع بيانات ملعبك، وهنبعتلك إشعار أول ما الطلب يتقبل.</string>
+    <string name="app_approved_title">تمت الموافقة على الطلب</string>
+    <string name="app_approved_body">مبروك! تقدر دلوقتي تدير ملعبك من تبويب «ملعبي».</string>
+    <string name="app_rejected_title">تم رفض الطلب</string>
+    <string name="app_rejected_reason">سبب الرفض من الإدارة:</string>
+    <string name="app_edit_resubmit">تعديل وإعادة الإرسال</string>
+    <string name="app_open_owner">افتح ملعبي</string>
+    <string name="app_none_title">مفيش طلب لسه</string>
+    <string name="app_none_body">لسه مقدمتش طلب لتسجيل ملعب.</string>
+    <string name="app_dev_hint">للتجربة: افتح Dev Tools ووافق على الطلب أو ارفضه كأدمن.</string>
+
+    <!-- Owner dashboard -->
+    <string name="owner_dashboard">لوحة التحكم</string>
+    <string name="owner_no_court_title">مفيش ملعب مربوط بالحساب</string>
+    <string name="owner_no_court_body">لما طلب تسجيل الملعب يتقبل، الملعب هيظهر هنا.</string>
+    <string name="owner_stat_total">إجمالي الحجوزات</string>
+    <string name="owner_stat_attended">حضروا</string>
+    <string name="owner_stat_no_show">No-show</string>
+    <string name="owner_stat_cancelled">ملغية</string>
+    <string name="owner_today">حجوزات النهارده</string>
+    <string name="owner_today_empty">مفيش حجوزات النهارده</string>
+    <string name="owner_view_all">عرض الكل</string>
+    <string name="owner_actions">إدارة الملعب</string>
+    <string name="owner_action_bookings">الحجوزات وبحث الأكواد</string>
+    <string name="owner_action_bookings_body">تأكيد الدفع وبلاغات No-show</string>
+    <string name="owner_action_slots">إدارة المواعيد</string>
+    <string name="owner_action_slots_body">افتح واقفل الساعات والأيام ومواعيد العمل</string>
+    <string name="owner_action_edit">تعديل بيانات الملعب</string>
+    <string name="owner_action_edit_body">الصور والسعر والمرافق والعنوان</string>
+    <string name="owner_objections_title">اعتراضات اللاعبين</string>
+    <string name="owner_objections_count">%1$d اعتراض مستني ردك</string>
+
+    <!-- Owner bookings -->
+    <string name="owner_bookings_subtitle">الحجوزات وبحث الأكواد</string>
+    <string name="owner_search_placeholder">ابحث بكود الحجز</string>
+    <string name="owner_search_hint">اكتب كود الحجز المكون من 6 أرقام</string>
+    <string name="owner_search_none">مفيش حجز بالكود ده</string>
+    <string name="owner_search_result">نتيجة البحث</string>
+    <string name="owner_tab_today">اليوم</string>
+    <string name="owner_tab_upcoming">القادمة</string>
+    <string name="owner_tab_past">السابقة</string>
+    <string name="owner_day_today">اليوم — %1$s</string>
+    <string name="owner_bookings_empty">مفيش حجوزات هنا</string>
+    <string name="owner_arrived">اللاعب وصل %1$s</string>
+    <string name="owner_confirm_payment">تأكيد استلام الدفع + تأكيد الحجز</string>
+    <string name="owner_confirm_title">تأكيد استلام الدفع</string>
+    <string name="owner_confirm_body">استلمت %1$s كاش من %2$s؟ الحجز هيتأكد ويتسجل حضور.</string>
+    <string name="owner_confirmed">تم تأكيد الدفع والحجز</string>
+    <string name="owner_report_no_show">إبلاغ No-show</string>
+    <string name="owner_no_show_title">إبلاغ عدم حضور</string>
+    <string name="owner_no_show_body">هتبلغ إن %1$s محضرش. اللاعب هيوصله إنذار، و3 إنذارات = إيقاف.</string>
+    <string name="owner_no_show_note">ملاحظة (اختياري)</string>
+    <string name="owner_no_show_confirm">تأكيد البلاغ</string>
+    <string name="owner_no_show_wait">البلاغ متاح من %1$s</string>
+    <string name="owner_reported">تم تسجيل بلاغ No-show</string>
+    <string name="owner_note_label">ملاحظة</string>
+    <string name="owner_reply_objection">الرد على الاعتراض</string>
+
+    <!-- Owner objection reply -->
+    <string name="objr_title">مراجعة الاعتراض</string>
+    <string name="objr_body">اللاعب بيقول إنه كان موجود. راجع التفاصيل وقرر.</string>
+    <string name="objr_player">اللاعب</string>
+    <string name="objr_report_note">ملاحظتك في البلاغ</string>
+    <string name="objr_objection_note">ملاحظة اللاعب</string>
+    <string name="objr_no_note">من غير ملاحظة</string>
+    <string name="objr_accept">قبول الاعتراض وإلغاء البلاغ</string>
+    <string name="objr_reject">رفض الاعتراض</string>
+    <string name="objr_accepted">تم قبول الاعتراض وإلغاء البلاغ</string>
+    <string name="objr_rejected">تم رفض الاعتراض</string>
+    <string name="objr_waiting">مفيش اعتراض من اللاعب لسه</string>
+
+    <!-- Manage slots -->
+    <string name="slots_title">إدارة المواعيد</string>
+    <string name="slots_hint">دوس على أي ساعة علشان تقفلها أو تفتحها. الساعات المحجوزة أو اللي عدت مينفعش تتغير.</string>
+    <string name="slots_legend_open">متاح</string>
+    <string name="slots_legend_booked">محجوز</string>
+    <string name="slots_legend_closed">مقفول</string>
+    <string name="slots_legend_past">عدى</string>
+    <string name="slots_close_day">قفل اليوم بالكامل</string>
+    <string name="slots_close_day_body">مفيش حجوزات جديدة هتتقبل في اليوم ده.</string>
+    <string name="slots_hours_title">مواعيد العمل</string>
+    <string name="slots_open_at">بيفتح</string>
+    <string name="slots_close_at">بيقفل</string>
+    <string name="slots_hours_save">حفظ المواعيد</string>
+    <string name="slots_hours_saved">تم حفظ مواعيد العمل</string>
+    <string name="slot_closed_toast">تم قفل %1$s</string>
+    <string name="slot_opened_toast">تم فتح %1$s</string>
+    <string name="day_closed_toast">تم قفل اليوم بالكامل</string>
+    <string name="day_opened_toast">تم فتح اليوم</string>
+
+    <!-- Edit court -->
+    <string name="edit_title">سجل ملعبك</string>
+    <string name="edit_subtitle">تعديل بيانات الملعب</string>
+    <string name="edit_maps">لينك الخريطة</string>
+    <string name="edit_policy">سياسة الإلغاء</string>
+    <string name="edit_save">حفظ التعديلات</string>
+    <string name="edit_saved">تم حفظ التعديلات</string>
+
+    <!-- Dev Tools -->
+    <string name="dev_tools">Dev Tools</string>
+    <string name="dev_subtitle">أدوات للتجربة بس، علشان الباك إند وهمي جوه التطبيق.</string>
+    <string name="dev_section_user">المستخدم الحالي</string>
+    <string name="dev_switch_hint">دوس على أي مستخدم للتبديل ليه، والإشعارات المتأجلة له هتظهر.</string>
+    <string name="dev_signed_out">مفيش مستخدم مسجل دخول</string>
+    <string name="dev_current">الحالي</string>
+    <string name="dev_banned_badge">موقوف</string>
+    <string name="dev_otp_hint">كود الدخول لأي إيميل: 123456</string>
+    <string name="dev_switched">انت دلوقتي %1$s</string>
+    <string name="dev_section_clock">ساعة التطبيق</string>
+    <string name="dev_clock_now">الوقت في التطبيق:</string>
+    <string name="dev_clock_offset">الفرق عن الوقت الحقيقي:</string>
+    <string name="dev_jump_before">ساعة قبل الحجز الجاي (تذكير)</string>
+    <string name="dev_jump_after">30 دقيقة بعد بداية الحجز الجاي (No-show)</string>
+    <string name="dev_reset_clock">رجّع الساعة للوقت الحقيقي</string>
+    <string name="dev_clock_moved">تم تحريك ساعة التطبيق</string>
+    <string name="dev_clock_reset_done">الساعة رجعت للوقت الحقيقي</string>
+    <string name="dev_no_booking">مفيش حجز مؤكد جاي</string>
+    <string name="dev_section_network">الشبكة</string>
+    <string name="dev_network_error">محاكاة خطأ في الشبكة</string>
+    <string name="dev_network_error_body">كل الطلبات هتفشل لحد ما تقفله.</string>
+    <string name="dev_section_admin">الأدمن: طلبات الملاعب</string>
+    <string name="dev_auto_approve">موافقة تلقائية</string>
+    <string name="dev_auto_approve_body">أي طلب جديد يتقبل لوحده بعد 30 ثانية.</string>
+    <string name="dev_no_pending">مفيش طلبات مستنية مراجعة</string>
+    <string name="dev_applicant">%1$s — %2$s</string>
+    <string name="dev_photos_count">%1$d صور</string>
+    <string name="dev_approve">موافقة</string>
+    <string name="dev_reject">رفض</string>
+    <string name="dev_reject_title">سبب الرفض</string>
+    <string name="dev_reject_placeholder">مثال: الصور مش واضحة، ارفع صور أوضح للأرضية.</string>
+    <string name="dev_approved">تمت الموافقة على الطلب</string>
+    <string name="dev_rejected">تم رفض الطلب</string>
+    <string name="dev_section_misc">أخرى</string>
+    <string name="dev_test_notification">ابعت إشعار تجريبي</string>
+    <string name="dev_notification_sent">تم إرسال الإشعار</string>
+    <string name="dev_reset_all">مسح كل البيانات وإعادة التهيئة</string>
+    <string name="dev_reset_all_short">مسح الكل</string>
+    <string name="dev_reset_confirm_title">مسح كل البيانات؟</string>
+    <string name="dev_reset_confirm_body">هيتم مسح كل الحجوزات والطلبات والبلاغات وتسجيل الخروج، وهترجع بيانات التجربة الأصلية.</string>
+    <string name="dev_reset_done">تم إعادة ضبط البيانات</string>
+    <string name="dev_cancel">إلغاء</string>
+</resources>

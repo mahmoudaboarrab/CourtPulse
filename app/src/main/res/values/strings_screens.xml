@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English copy (second language) for the player / owner / admin / Dev Tools screens. Arabic lives in values-ar/. -->
+<resources>
+    <!-- Actions -->
+    <string name="action_book_now">Book now</string>
+    <string name="action_clear_filters">Clear filters</string>
+    <string name="action_close">Close</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_details">Details</string>
+    <string name="action_explore">Explore courts</string>
+    <string name="action_im_here">I am here</string>
+    <string name="action_keep">No, keep it</string>
+    <string name="action_logout">Log out</string>
+    <string name="action_maps">Map</string>
+    <string name="action_object">Object</string>
+    <string name="action_rate">Rate</string>
+    <string name="action_save">Save</string>
+    <string name="action_share">Share</string>
+    <string name="action_terms">Terms and cancellation policy</string>
+    <string name="action_whatsapp">WhatsApp</string>
+    <string name="copied">Copied</string>
+    <string name="whatsapp_fallback">WhatsApp is not installed, pick another way to share.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_decrease">Decrease</string>
+    <string name="cd_increase">Increase</string>
+    <string name="cd_favorite_add">Add to favorites</string>
+    <string name="cd_favorite_remove">Remove from favorites</string>
+    <string name="cd_remove_photo">Remove photo</string>
+
+    <!-- Amenities -->
+    <string name="amenity_light">Night lights</string>
+    <string name="amenity_shower">Shower</string>
+    <string name="amenity_parking">Parking</string>
+    <string name="amenity_cafeteria">Cafeteria</string>
+
+    <!-- Labels / prices -->
+    <string name="label_code">Booking code</string>
+    <string name="label_date">Date</string>
+    <string name="label_day">Day</string>
+    <string name="label_payment">Payment</string>
+    <string name="label_price">Price</string>
+    <string name="label_time">Time</string>
+    <string name="payment_cash">Cash at the court</string>
+    <string name="per_hour">/ hour</string>
+    <string name="price_any">Any price</string>
+    <string name="price_between">%1$d – %2$d EGP</string>
+    <string name="price_cash">%1$s cash</string>
+    <string name="price_over">Over %1$d EGP</string>
+    <string name="price_per_hour">%1$s / hour</string>
+    <string name="price_under">Under %1$d EGP</string>
+
+    <!-- Home / filters -->
+    <string name="home_search_placeholder">Search a court or area…</string>
+    <string name="home_empty_title">No matching courts</string>
+    <string name="home_empty_body">Try other filters or another search word.</string>
+    <string name="filter_area">Area</string>
+    <string name="filter_area_all">All areas</string>
+    <string name="filter_area_title">Choose an area</string>
+    <string name="filter_available_now">Available now</string>
+    <string name="filter_price">Price</string>
+    <string name="filter_price_title">Price range</string>
+
+    <!-- Court details -->
+    <string name="court_facilities">Facilities</string>
+    <string name="court_hour_price">Price per hour</string>
+    <string name="court_no_slots_today">No free slots today</string>
+    <string name="court_open_maps">Open in maps</string>
+    <string name="court_pick_slot">Pick a slot</string>
+    <string name="court_policy_title">Cancellation policy</string>
+    <string name="court_policy_strikes_suffix">3 no-show reports = account suspended.</string>
+    <string name="court_slots_today">Today’s slots</string>
+
+    <!-- Slot picker / success -->
+    <string name="slot_title">Choose a slot</string>
+    <string name="slot_pick_day">Choose a day</string>
+    <string name="slot_select_hint">Pick an available hour</string>
+    <string name="slot_available">Available</string>
+    <string name="slot_none_day">No slots on this day</string>
+    <string name="slot_duration">1 hour</string>
+    <string name="slot_pay_cash">Pay cash at the court</string>
+    <string name="slot_confirm">Confirm booking</string>
+    <string name="success_title">Booking confirmed!</string>
+    <string name="success_subtitle">Show this code to the court owner and pay cash there.</string>
+    <string name="success_code_label">Booking code</string>
+    <string name="success_my_bookings">My bookings</string>
+
+    <!-- My bookings -->
+    <string name="bookings_tab_current">Upcoming</string>
+    <string name="bookings_tab_past">Past</string>
+    <string name="bookings_empty_current_title">No upcoming bookings</string>
+    <string name="bookings_empty_past_title">No past bookings</string>
+    <string name="bookings_empty_body">Book your next game in seconds.</string>
+    <string name="status_confirmed">Confirmed</string>
+    <string name="status_attended">Attended</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_no_show">No-show</string>
+    <string name="arrived_at">Arrived at %1$s</string>
+    <string name="im_here_sent">The court owner knows you arrived</string>
+    <string name="report_badge">Report %1$d/%2$d</string>
+    <string name="rated_label">Rated</string>
+    <string name="cancel_title">Cancel booking?</string>
+    <string name="cancel_free_body">Free cancellation: more than 4 hours are left before the slot.</string>
+    <string name="cancel_late_body">Less than 4 hours are left. Cancelling now counts as a No-show (a strike).</string>
+    <string name="cancel_confirm">Confirm cancellation</string>
+    <string name="cancelled_free">Booking cancelled for free</string>
+    <string name="cancelled_late">Cancelled and counted as a No-show</string>
+
+    <!-- Rating -->
+    <string name="rate_title">Rate the court</string>
+    <string name="rate_question">How was the court?</string>
+    <string name="rate_comment_label">Comment (optional)</string>
+    <string name="rate_comment_placeholder">Tell others about your game…</string>
+    <string name="rate_submit">Submit rating</string>
+    <string name="rate_thanks">Thanks for your rating!</string>
+    <string name="rate_locked">Rating opens after attendance is confirmed</string>
+
+    <!-- Favorites -->
+    <string name="favorites_empty_title">No favorite courts yet</string>
+    <string name="favorites_empty_body">Tap the heart on any court to keep it here.</string>
+
+    <!-- Objection (player) -->
+    <string name="objection_title">Object to a no-show report</string>
+    <string name="objection_strike_chip">Warning %1$d/%2$d</string>
+    <string name="objection_warning_title">A no-show report was filed</string>
+    <string name="objection_warning_body">The court owner reported that you missed this slot. If you were there, send an objection and the owner will review it.</string>
+    <string name="objection_details">Booking details</string>
+    <string name="objection_note_label">Note (optional)</string>
+    <string name="objection_note_placeholder">Add any detail that helps the owner review the report…</string>
+    <string name="objection_submit">I was there</string>
+    <string name="objection_sent">Your objection was sent to the court owner</string>
+    <string name="objection_pending_badge">Objection under review</string>
+    <string name="objection_accepted_badge">Objection accepted</string>
+    <string name="objection_rejected_badge">Objection rejected</string>
+    <string name="objection_status_pending">Your objection is waiting for the owner.</string>
+    <string name="objection_status_accepted">The owner accepted your objection and the report was cancelled.</string>
+    <string name="objection_status_rejected">The owner rejected the objection; the report still counts.</string>
+
+    <!-- Event log -->
+    <string name="log_title">Activity log</string>
+    <string name="log_booked">Booked</string>
+    <string name="log_cancelled">Cancelled</string>
+    <string name="log_arrived">Player arrived</string>
+    <string name="log_attended">Payment and attendance confirmed</string>
+    <string name="log_reported">No-show reported</string>
+    <string name="log_objection">Player objected</string>
+    <string name="log_accepted">Objection accepted</string>
+    <string name="log_rejected">Objection rejected</string>
+    <string name="log_banned">Account suspended</string>
+    <string name="log_unbanned">Suspension lifted</string>
+
+    <!-- Banned -->
+    <string name="banned_title">Your account is suspended</string>
+    <string name="banned_body">Your account is suspended until %1$s because of 3 no-show reports.</string>
+    <string name="banned_strikes">Strikes</string>
+    <string name="banned_reports">Filed reports</string>
+    <string name="banned_object_hint">If you were really there, object to the report and the owner will review it. An accepted objection lifts the suspension.</string>
+
+    <!-- Profile -->
+    <string name="profile_badge_player">Player</string>
+    <string name="profile_badge_owner">Court owner</string>
+    <string name="profile_badge_admin">Admin</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_phone">Phone number</string>
+    <string name="profile_saved">Profile saved</string>
+    <string name="profile_settings">Settings</string>
+    <string name="profile_language">Language</string>
+    <string name="profile_strikes">No-show strikes</string>
+    <string name="profile_cta_title">List your court 🏟️</string>
+    <string name="profile_cta_body">Join CourtPulse and get more bookings for your court.</string>
+    <string name="profile_cta_button">Start now</string>
+    <string name="profile_cta_pending_body">Your application is under review; we will notify you once approved.</string>
+    <string name="profile_cta_rejected_body">Your application was rejected. Edit it and resubmit.</string>
+    <string name="profile_cta_view">View application status</string>
+    <string name="profile_owner_title">Your court is live</string>
+    <string name="profile_owner_body">Manage bookings, hours and court details.</string>
+    <string name="profile_owner_button">Open my court</string>
+
+    <!-- Apply form -->
+    <string name="apply_title">List your court</string>
+    <string name="apply_photos">Court photos</string>
+    <string name="apply_photos_hint">Upload 3 to 5 photos of the court</string>
+    <string name="apply_add_photo">Add photo</string>
+    <string name="apply_sample_photos">Use sample photos</string>
+    <string name="apply_err_photos">Please upload 3 to 5 court photos.</string>
+    <string name="apply_court_name">Court name</string>
+    <string name="apply_court_name_ph">e.g. Champions Court</string>
+    <string name="apply_address">Address and map link</string>
+    <string name="apply_address_ph">e.g. El Bahr St, Tanta</string>
+    <string name="apply_maps_ph">Google Maps link</string>
+    <string name="apply_phone">Phone number</string>
+    <string name="apply_surface">Surface type</string>
+    <string name="apply_price">Price per hour (EGP)</string>
+    <string name="apply_hours">Working hours</string>
+    <string name="apply_hours_ph">Daily from 4:00 PM to 2:00 AM</string>
+    <string name="apply_amenities">Available amenities</string>
+    <string name="apply_submit">Submit for review</string>
+    <string name="apply_submitted">Your application was submitted for review</string>
+
+    <!-- Application status -->
+    <string name="app_status_title">Court application status</string>
+    <string name="app_submitted_at">Submitted on</string>
+    <string name="app_pending_title">Your application is under review</string>
+    <string name="app_pending_body">The CourtPulse team is reviewing your court details. We will notify you as soon as it is approved.</string>
+    <string name="app_approved_title">Application approved</string>
+    <string name="app_approved_body">Congrats! You can now manage your court from the My court tab.</string>
+    <string name="app_rejected_title">Application rejected</string>
+    <string name="app_rejected_reason">Rejection reason from the admin:</string>
+    <string name="app_edit_resubmit">Edit and resubmit</string>
+    <string name="app_open_owner">Open my court</string>
+    <string name="app_none_title">No application yet</string>
+    <string name="app_none_body">You have not applied to list a court yet.</string>
+    <string name="app_dev_hint">Testing: open Dev Tools and approve or reject the application as the admin.</string>
+
+    <!-- Owner dashboard -->
+    <string name="owner_dashboard">Dashboard</string>
+    <string name="owner_no_court_title">No court linked to this account</string>
+    <string name="owner_no_court_body">Once your court application is approved, the court shows up here.</string>
+    <string name="owner_stat_total">Total bookings</string>
+    <string name="owner_stat_attended">Attended</string>
+    <string name="owner_stat_no_show">No-show</string>
+    <string name="owner_stat_cancelled">Cancelled</string>
+    <string name="owner_today">Today’s bookings</string>
+    <string name="owner_today_empty">No bookings today</string>
+    <string name="owner_view_all">View all</string>
+    <string name="owner_actions">Manage court</string>
+    <string name="owner_action_bookings">Bookings and code search</string>
+    <string name="owner_action_bookings_body">Confirm payments and report no-shows</string>
+    <string name="owner_action_slots">Manage slots</string>
+    <string name="owner_action_slots_body">Open or close hours, days and working hours</string>
+    <string name="owner_action_edit">Edit court details</string>
+    <string name="owner_action_edit_body">Photos, price, amenities and address</string>
+    <string name="owner_objections_title">Player objections</string>
+    <string name="owner_objections_count">%1$d objection(s) waiting for your reply</string>
+
+    <!-- Owner bookings -->
+    <string name="owner_bookings_subtitle">Bookings and code search</string>
+    <string name="owner_search_placeholder">Search by booking code</string>
+    <string name="owner_search_hint">Enter the 6-digit booking code</string>
+    <string name="owner_search_none">No booking with this code</string>
+    <string name="owner_search_result">Search result</string>
+    <string name="owner_tab_today">Today</string>
+    <string name="owner_tab_upcoming">Upcoming</string>
+    <string name="owner_tab_past">Past</string>
+    <string name="owner_day_today">Today — %1$s</string>
+    <string name="owner_bookings_empty">No bookings here</string>
+    <string name="owner_arrived">Player arrived %1$s</string>
+    <string name="owner_confirm_payment">Confirm payment + confirm booking</string>
+    <string name="owner_confirm_title">Confirm payment received</string>
+    <string name="owner_confirm_body">Did you receive %1$s cash from %2$s? The booking will be confirmed and marked as attended.</string>
+    <string name="owner_confirmed">Payment and booking confirmed</string>
+    <string name="owner_report_no_show">Report No-show</string>
+    <string name="owner_no_show_title">Report a no-show</string>
+    <string name="owner_no_show_body">You are reporting that %1$s did not show up. The player gets a strike; 3 strikes = suspension.</string>
+    <string name="owner_no_show_note">Note (optional)</string>
+    <string name="owner_no_show_confirm">Confirm report</string>
+    <string name="owner_no_show_wait">Reporting opens at %1$s</string>
+    <string name="owner_reported">No-show reported</string>
+    <string name="owner_note_label">Note</string>
+    <string name="owner_reply_objection">Reply to objection</string>
+
+    <!-- Owner objection reply -->
+    <string name="objr_title">Review objection</string>
+    <string name="objr_body">The player says they were there. Review the details and decide.</string>
+    <string name="objr_player">Player</string>
+    <string name="objr_report_note">Your report note</string>
+    <string name="objr_objection_note">Player note</string>
+    <string name="objr_no_note">No note</string>
+    <string name="objr_accept">Accept and cancel the report</string>
+    <string name="objr_reject">Reject objection</string>
+    <string name="objr_accepted">Objection accepted, report cancelled</string>
+    <string name="objr_rejected">Objection rejected</string>
+    <string name="objr_waiting">No objection from the player yet</string>
+
+    <!-- Manage slots -->
+    <string name="slots_title">Manage slots</string>
+    <string name="slots_hint">Tap an hour to close or open it. Booked or past hours cannot be changed.</string>
+    <string name="slots_legend_open">Open</string>
+    <string name="slots_legend_booked">Booked</string>
+    <string name="slots_legend_closed">Closed</string>
+    <string name="slots_legend_past">Past</string>
+    <string name="slots_close_day">Close the whole day</string>
+    <string name="slots_close_day_body">No new bookings will be accepted on this day.</string>
+    <string name="slots_hours_title">Working hours</string>
+    <string name="slots_open_at">Opens</string>
+    <string name="slots_close_at">Closes</string>
+    <string name="slots_hours_save">Save hours</string>
+    <string name="slots_hours_saved">Working hours saved</string>
+    <string name="slot_closed_toast">%1$s closed</string>
+    <string name="slot_opened_toast">%1$s opened</string>
+    <string name="day_closed_toast">The whole day is closed</string>
+    <string name="day_opened_toast">The day is open again</string>
+
+    <!-- Edit court -->
+    <string name="edit_title">My court</string>
+    <string name="edit_subtitle">Edit court details</string>
+    <string name="edit_maps">Map link</string>
+    <string name="edit_policy">Cancellation policy</string>
+    <string name="edit_save">Save changes</string>
+    <string name="edit_saved">Changes saved</string>
+
+    <!-- Dev Tools -->
+    <string name="dev_tools">Dev Tools</string>
+    <string name="dev_subtitle">Testing tools only: the backend is faked inside the app.</string>
+    <string name="dev_section_user">Current user</string>
+    <string name="dev_switch_hint">Tap a user to switch to them; their queued notifications will show.</string>
+    <string name="dev_signed_out">Nobody is signed in</string>
+    <string name="dev_current">Current</string>
+    <string name="dev_banned_badge">Suspended</string>
+    <string name="dev_otp_hint">Login code for any email: 123456</string>
+    <string name="dev_switched">You are now %1$s</string>
+    <string name="dev_section_clock">App clock</string>
+    <string name="dev_clock_now">App time:</string>
+    <string name="dev_clock_offset">Offset from real time:</string>
+    <string name="dev_jump_before">1 hour before next booking (reminder)</string>
+    <string name="dev_jump_after">30 min after next booking starts (No-show)</string>
+    <string name="dev_reset_clock">Reset clock to real time</string>
+    <string name="dev_clock_moved">App clock moved</string>
+    <string name="dev_clock_reset_done">Clock is back to real time</string>
+    <string name="dev_no_booking">No upcoming confirmed booking</string>
+    <string name="dev_section_network">Network</string>
+    <string name="dev_network_error">Simulate network error</string>
+    <string name="dev_network_error_body">Every request fails until you turn this off.</string>
+    <string name="dev_section_admin">Admin: court applications</string>
+    <string name="dev_auto_approve">Auto-approve</string>
+    <string name="dev_auto_approve_body">New applications are approved automatically after 30 seconds.</string>
+    <string name="dev_no_pending">No applications waiting for review</string>
+    <string name="dev_applicant">%1$s — %2$s</string>
+    <string name="dev_photos_count">%1$d photos</string>
+    <string name="dev_approve">Approve</string>
+    <string name="dev_reject">Reject</string>
+    <string name="dev_reject_title">Rejection reason</string>
+    <string name="dev_reject_placeholder">e.g. Photos are blurry, upload clearer pictures of the pitch.</string>
+    <string name="dev_approved">Application approved</string>
+    <string name="dev_rejected">Application rejected</string>
+    <string name="dev_section_misc">Other</string>
+    <string name="dev_test_notification">Send test notification</string>
+    <string name="dev_notification_sent">Notification sent</string>
+    <string name="dev_reset_all">Wipe all data and reseed</string>
+    <string name="dev_reset_all_short">Wipe all</string>
+    <string name="dev_reset_confirm_title">Wipe all data?</string>
+    <string name="dev_reset_confirm_body">All bookings, applications and reports will be deleted, you will be signed out, and the original demo data will be restored.</string>
+    <string name="dev_reset_done">Data was reset</string>
+    <string name="dev_cancel">Cancel</string>
+</resources>

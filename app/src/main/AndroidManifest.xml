@@ -2,12 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No INTERNET permission: the whole backend is local (fake). Maps / WhatsApp open in other apps. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- مطلوبة لفتح واتساب على Android 11+ (Package Visibility) - WhatsAppShare.kt -->
+    <!-- Package visibility (Android 11+) for the Google Maps / WhatsApp deep links. -->
     <queries>
         <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
     </queries>
 
     <application
@@ -21,6 +30,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.CourtPulse">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -28,25 +38,8 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".services.FCMService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="bookings_reminders" />
-
-        <!-- false في وضع الـ Fake (BuildConfig.USE_FAKE_BACKEND) — مايتولدش FCM token حقيقي من غير سيرفر. -->
-        <meta-data
-            android:name="firebase_messaging_auto_init_enabled"
-            android:value="${fcmAutoInit}" />
-
-        <!-- CourtPulseApp بتطبق Configuration.Provider (HiltWorkerFactory)، فلازم نشيل التهيئة
-             التلقائية لـ WorkManager، وإلا ReminderWorker مش هيتعمله inject ويفشل وقت التشغيل. -->
+        <!-- CourtPulseApp implements Configuration.Provider (HiltWorkerFactory), so the automatic
+             WorkManager initializer must be removed, otherwise ReminderWorker can't be injected. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
