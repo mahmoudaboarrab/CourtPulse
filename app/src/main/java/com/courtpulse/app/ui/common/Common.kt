@@ -33,7 +33,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -144,12 +144,12 @@ abstract class CpViewModel : ViewModel() {
 @Composable
 fun CollectMessages(vm: CpViewModel) {
     val snackbar = LocalSnackbar.current
-    val context = LocalContext.current
-    LaunchedEffect(vm) {
+    val resources = LocalResources.current
+    LaunchedEffect(vm, resources) {
         vm.messages.collect { m ->
             val text = when (m) {
-                is UiMessage.Text -> context.getString(m.id, *m.args.toTypedArray())
-                is UiMessage.Error -> context.getString(m.code.messageRes())
+                is UiMessage.Text -> resources.getString(m.id, *m.args.toTypedArray())
+                is UiMessage.Error -> resources.getString(m.code.messageRes())
             }
             launch {
                 snackbar.currentSnackbarData?.dismiss()
