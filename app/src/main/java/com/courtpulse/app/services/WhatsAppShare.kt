@@ -59,11 +59,21 @@ object WhatsAppShare {
                 putExtra(Intent.EXTRA_TEXT, message)
             }
         } else {
-            val uri: Uri = "https://wa.me/$phoneNumber?text=${Uri.encode(message)}".toUri()
+            // إصلاح: wa.me بيقبل أرقام دولية بس (من غير + أو مسافات أو صفر أوّلاني)،
+            // فرقم مصري محلي زي 010xxxxxxxx كان بيفتح محادثة لرقم غلط.
+            val uri: Uri = "https://wa.me/${normalizePhone(phoneNumber)}?text=${Uri.encode(message)}".toUri()
             Intent(Intent.ACTION_VIEW, uri).apply {
                 `package` = WHATSAPP_PACKAGE
             }
         }
+    }
+
+    private fun normalizePhone(raw: String): String {
+        var digits = raw.filter { it.isDigit() }
+        if (digits.startsWith("00")) digits = digits.drop(2)
+        // رقم موبايل مصري محلي (11 رقم يبدأ بـ 01) → 20 + الرقم من غير الصفر.
+        if (digits.length == 11 && digits.startsWith("01")) digits = "20" + digits.drop(1)
+        return digits
     }
 
     sealed interface ShareResult {

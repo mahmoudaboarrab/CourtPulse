@@ -26,7 +26,6 @@ object NotificationHelper {
 
     /** تُستدعى مرة واحدة عند بدء التطبيق (CourtPulseApp.onCreate). إنشاء القنوات متكرر-أمِن (idempotent). */
     fun ensureChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
 
         val bookingsChannel = NotificationChannel(
@@ -82,7 +81,9 @@ object NotificationHelper {
         val notification = NotificationCompat.Builder(context, resolvedChannelId)
             .setContentTitle(title)
             .setContentText(body)
-            .setSmallIcon(R.mipmap.ic_launcher) // TODO Ibrahim: استبدلها بأيقونة Notification مخصصة بعد مراجعة Stitch
+            // إصلاح: أيقونة monochrome بدل R.mipmap.ic_launcher (adaptive icon — Crash على Android 8.0).
+            .setSmallIcon(R.drawable.ic_notification)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()

@@ -5,6 +5,12 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
+// مصدر البيانات: true = FakeBackend (بيانات وهمية جوه التطبيق)، false = RemoteBackend (Retrofit → Laravel).
+// ممكن تغيّره من سطر الأوامر من غير ما تعدّل أي ملف:  ./gradlew installDebug -PuseFakeBackend=false
+val useFakeBackend: Boolean = (project.findProperty("useFakeBackend")?.toString() ?: "true").toBoolean()
+// عنوان الـ API (لازم ينتهي بـ /). على الموبايل الحقيقي: adb reverse tcp:8000 tcp:8000
+val apiBaseUrl: String = project.findProperty("apiBaseUrl")?.toString() ?: "http://localhost:8000/"
+
 android {
     namespace = "com.courtpulse.app"
     compileSdk = 36
@@ -15,6 +21,11 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("boolean", "USE_FAKE_BACKEND", useFakeBackend.toString())
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // FCM auto-init مقفول في وضع الـ Fake (مفيش سيرفر يستقبل التوكن الحقيقي).
+        manifestPlaceholders["fcmAutoInit"] = (!useFakeBackend).toString()
     }
 
     // إجبار النظام على إنتاج APK واحد شامل
@@ -42,6 +53,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -64,12 +76,14 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
 
+    // Firebase: Messaging (FCM) بس. Firestore / Storage / Auth اتشالوا — الباك اند بقى REST (Laravel).
     implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.firestore)
-    implementation(libs.firebase.storage)
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.coroutines.play.services)
+
+    // Remote backend (Retrofit + Gson). Gson كمان بيستخدمه FakeBackend لحفظ البيانات الوهمية في ملف.
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
 
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
@@ -78,10 +92,10 @@ dependencies {
     implementation(libs.coil.compose)
 }
 
-// Firebase لازم يتهيأ من google-services.json، وإلا FirebaseAuth.getInstance() هيعمل Crash أول ما التطبيق يفتح.
-// الـ plugin بيتطبق أوتوماتيك لما الملف يتحط في app/google-services.json.
+// FCM اختياري: لو app/google-services.json موجود يتطبق الـ plugin، ولو مش موجود التطبيق بيشتغل عادي
+// (FcmTokenSync بيتأكد إن FirebaseApp متهيأ قبل أي استدعاء، وإلا بيتخطى بهدوء).
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 } else {
-    logger.warn("WARNING: app/google-services.json مش موجود — التطبيق هيعمل Crash عند التشغيل لحد ما تضيفه من Firebase Console.")
+    logger.lifecycle("INFO: app/google-services.json مش موجود — FCM هيتعطل بهدوء، وباقي التطبيق شغال عادي.")
 }

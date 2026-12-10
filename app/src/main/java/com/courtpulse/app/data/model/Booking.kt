@@ -1,27 +1,33 @@
 package com.courtpulse.app.data.model
 
 /**
- * بيانات الحجز — Collection: bookings
- * Shared Model بين Owner Module و Player Module. أي تعديل في العقد يحتاج اتفاق الفريق.
+ * بيانات الحجز — Shared Model بين Owner / Player / Admin، وبنفس الأسماء في REST API.
+ * الحجز الواحد ممكن يغطي ساعة أو أكتر متتالية (slotIds)، والسعر = pricePerHour × عدد الساعات.
  */
 data class Booking(
     val id: String = "",
     val fieldId: String = "",
+    val fieldName: String = "",
     val ownerId: String = "",
     val playerId: String = "",
     val playerName: String = "",
-    val date: String = "",        // yyyy-MM-dd
+    val date: String = "",        // yyyy-MM-dd (Africa/Cairo)
     val startTime: String = "",   // HH:mm
-    val endTime: String = "",     // HH:mm
-    val slotId: String = "",      // {fieldId}_{date}_{startTime}
+    val endTime: String = "",     // HH:mm أو 24:00
+    val slotId: String = "",      // أول slot: {fieldId}_{date}_{startTime}
+    val slotIds: List<String> = emptyList(),
     val bookingCode: String = "",
     val amount: Double = 0.0,
     val paymentConfirmed: Boolean = false,
+    val playerArrived: Boolean = false,
 
     // القيم المعتمدة: confirmed | completed | no_show | disputed | cancelled
     val status: String = BookingStatus.CONFIRMED,
 
     val disputeReason: String? = null,
+    // الحالة اللي كان عليها الحجز لحظة فتح النزاع (عشان الأدمن يرجّعها لو حكم لصالح المالك).
+    val disputeFromStatus: String? = null,
+    // != null يعني النزاع اتحل.
     val disputeResolution: String? = null,
 
     val createdAt: Long = 0L,

@@ -8,8 +8,6 @@ import com.courtpulse.app.data.model.Booking
 import com.courtpulse.app.util.DateTimeUtils
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -43,14 +41,11 @@ class ReminderScheduler @Inject constructor(
      */
     fun scheduleReminder(booking: Booking, zoneId: ZoneId = ZoneId.systemDefault()) {
         if (booking.id.isBlank()) return
+        // إصلاح: تاريخ/وقت بصيغة غلط كان بيرمي DateTimeParseException ويوقع شاشة نجاح الحجز.
+        if (!DateTimeUtils.isValidDate(booking.date) || !DateTimeUtils.isValidTime(booking.startTime)) return
         if (DateTimeUtils.isInPast(booking.date, booking.startTime)) return
 
-        val slotDate = DateTimeUtils.parseDate(booking.date)
-        val bookingDateTime = if (booking.startTime == DateTimeUtils.END_OF_DAY_TIME) {
-            LocalDateTime.of(slotDate.plusDays(1), LocalTime.MIDNIGHT)
-        } else {
-            LocalDateTime.of(slotDate, DateTimeUtils.parseTimeOrEndOfDay(booking.startTime))
-        }
+        val bookingDateTime = DateTimeUtils.toDateTime(booking.date, booking.startTime)
 
         val bookingInstant = bookingDateTime.atZone(zoneId).toInstant()
         val reminderInstant = bookingInstant.minus(Duration.ofHours(1))

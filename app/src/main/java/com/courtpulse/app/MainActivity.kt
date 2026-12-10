@@ -7,24 +7,22 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import com.courtpulse.app.services.NotificationHelper
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import com.courtpulse.app.player.navigation.PlayerNavHost
+import com.courtpulse.app.ui.app.AppRoot
+import com.courtpulse.app.ui.app.AppViewModel
 import com.courtpulse.app.ui.theme.CourtPulseTheme
 import dagger.hilt.android.AndroidEntryPoint
 
-/**
- * نقطة الدخول الرئيسية. بتبدأ بـ Player Module (Splash ← Login ← Terms ← Home) بـ Mock Data،
- * وOwner Module بيتفتح من البروفايل ("سجّل ملعبك"). TODO(Backend): تسجيل دخول حقيقي واختيار الدور.
- */
+/** نقطة الدخول: تسجيل دخول (OTP + اختيار الدور + دخول سريع تجريبي) ← شاشات اللاعب / المالك / الأدمن. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    // Android 13+: من غير طلب POST_NOTIFICATIONS وقت التشغيل، تذكيرات الحجز وإشعارات FCM مش هتظهر خالص.
+    private val vm: AppViewModel by viewModels()
+
+    // Android 13+: من غير POST_NOTIFICATIONS تذكيرات الحجز مش هتظهر (من غير crash).
     private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* NotificationHelper بيفحص قبل كل عرض */ }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,9 +30,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             CourtPulseTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    PlayerNavHost()
-                }
+                AppRoot(vm)
             }
         }
     }

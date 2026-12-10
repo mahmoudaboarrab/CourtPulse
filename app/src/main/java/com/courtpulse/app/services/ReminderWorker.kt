@@ -4,27 +4,22 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.courtpulse.app.data.model.Booking
 import com.courtpulse.app.data.model.BookingStatus
-import com.courtpulse.app.data.model.Field
-import com.google.firebase.firestore.FirebaseFirestore
+import com.courtpulse.app.data.repository.Backend
+import com.courtpulse.app.util.DateTimeUtils
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.tasks.await
+import java.io.IOException
 
 /**
- * يعرض تذكير حجز قبل الموعد بساعة. يُجدوَل عبر [ReminderScheduler] فقط ولا يُستدعى مباشرة.
- *
- * يعيد قراءة الحجز من Firestore لحظة التنفيذ (لا يعتمد فقط على الحالة وقت الجدولة)،
- * ولو تغيّرت حالته عن confirmed (مثلاً أُلغي بعد الجدولة) لا يعرض أي إشعار.
- * يقرأ مباشرة من Collections المشتركة (bookings / fields) بدل الاعتماد على
- * OwnerBookingRepository لأن التذكير يخص اللاعب صاحب الحجز، وليس نطاق Owner فقط.
+ * تذكير محلي قبل الحجز بساعة. يُجدوَل عبر [ReminderScheduler] بعد نجاح الحجز.
+ * بيعيد قراءة الحجز من الـ Backend (Fake/Remote) لحظة التنفيذ، ولو مبقاش confirmed أو الموعد بدأ مايعرضش حاجة.
  */
 @HiltWorker
 class ReminderWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val firestore: FirebaseFirestore
+    private val backend: Backend
 ) : CoroutineWorker(context, params) {
 
     companion object {
@@ -34,28 +29,23 @@ class ReminderWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val bookingId = inputData.getString(KEY_BOOKING_ID) ?: return Result.failure()
 
-        val bookingSnapshot = try {
-            firestore.collection("bookings").document(bookingId).get().await()
-        } catch (e: Exception) {
-            // خطأ شبكة مؤقت: نطلب من WorkManager إعادة المحاولة بدل اعتبارها فاشلة نهائيًا.
+        val booking = try {
+            backend.getBooking(bookingId)
+        } catch (e: IOException) {
             return Result.retry()
-        }
-        val booking = bookingSnapshot.toObject(Booking::class.java) ?: return Result.success()
-
-        // لو الحجز لم يعد confirmed (أُلغي، أو تغيّرت حالته لأي سبب)، لا تعرض تذكيرًا متأخرًا أو خاطئًا.
-        if (booking.status != BookingStatus.CONFIRMED) return Result.success()
-
-        val field = try {
-            firestore.collection("fields").document(booking.fieldId).get().await()
-                .toObject(Field::class.java)
         } catch (e: Exception) {
             null
-        }
+        } ?: return Result.success()
 
+        if (booking.status != BookingStatus.CONFIRMED) return Result.success()
+        val alreadyStarted = runCatching { DateTimeUtils.isInPast(booking.date, booking.startTime) }.getOrDefault(false)
+        if (alreadyStarted) return Result.success()
+
+        val fieldName = booking.fieldName.ifBlank { runCatching { backend.getField(booking.fieldId)?.name }.getOrNull().orEmpty() }
         NotificationHelper.showBookingReminder(
             context = applicationContext,
             booking = booking,
-            fieldName = field?.name.orEmpty()
+            fieldName = fieldName
         )
         return Result.success()
     }
