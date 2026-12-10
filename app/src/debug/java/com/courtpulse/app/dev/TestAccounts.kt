@@ -41,8 +41,7 @@ object TestAccounts {
 
     private const val TEST_EMAIL_DOMAIN = "@example.com"
     private const val TAG = "TestAccounts"
-    // 2: صور ملاعب كرة قدم/بادل حقيقية بدل picsum — رفع الرقم بيخلي الـ Seed يتعاد مرة واحدة (نفس الـ IDs، مفيش تكرار).
-    private const val SEED_VERSION = 2L
+    private const val SEED_VERSION = 1L
     private const val USERS = "users"
     private const val PLAYER_NAME = "أحمد محمد"
 
@@ -301,7 +300,7 @@ object TestAccounts {
             workingHoursStart = "10:00",
             workingHoursEnd = "23:00",
             pricePerHour = 400.0,
-            images = SampleImages.fieldPhotos("owner-padel", 3),
+            images = SampleImages.fieldPhotos("owner-padel", 2),
             amenities = listOf("باركنج"),
             status = FieldStatus.PENDING,
             createdAt = now,

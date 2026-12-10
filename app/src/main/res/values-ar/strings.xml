@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic (default app language). Copy taken from the Stitch HTML + SPEC_AR.md. -->
+<resources>
+    <string name="app_name">CourtPulse</string>
+
+    <!-- Common -->
+    <string name="action_retry">حاول تاني</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_star">%1$d نجوم</string>
+    <string name="state_error_title">حصلت مشكلة في الاتصال</string>
+    <string name="state_error_body">اتأكد من الإنترنت وحاول تاني.</string>
+    <string name="price_egp">%1$d ج.م</string>
+    <string name="format_vs">%1$d ضد %1$d</string>
+    <string name="working_hours_daily">يومياً %1$s</string>
+    <string name="policy_cancel_body_court">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب No-show.</string>
+
+    <!-- Areas -->
+    <string name="area_new_cairo">القاهرة الجديدة</string>
+    <string name="area_nasr_city">مدينة نصر</string>
+    <string name="area_maadi">المعادي</string>
+    <string name="area_zamalek">الزمالك</string>
+    <string name="area_giza">الجيزة</string>
+    <string name="area_october">6 أكتوبر</string>
+    <string name="area_alexandria">الإسكندرية</string>
+    <string name="area_tanta">طنطا</string>
+
+    <!-- Surfaces -->
+    <string name="surface_artificial">نجيل صناعي</string>
+    <string name="surface_natural">نجيل طبيعي</string>
+    <string name="surface_tartan">ترتان</string>
+
+    <!-- Errors -->
+    <string name="err_network">مفيش اتصال، حاول تاني.</string>
+    <string name="err_slot_taken">الميعاد ده لسه متحجز حالاً، اختار ميعاد تاني.</string>
+    <string name="err_slot_closed">الميعاد ده مقفول من صاحب الملعب.</string>
+    <string name="err_slot_past">الميعاد ده عدى خلاص.</string>
+    <string name="err_invalid_email">اكتب إيميل صحيح.</string>
+    <string name="err_invalid_otp">الكود غلط، راجعه وحاول تاني.</string>
+    <string name="err_resend_cooldown">استنى شوية قبل ما تطلب كود جديد.</string>
+    <string name="err_banned">حسابك موقوف بسبب تكرار عدم الحضور.</string>
+    <string name="err_no_show_too_early">تقدر تبلغ No-show بعد 30 دقيقة من بداية الميعاد بس.</string>
+    <string name="err_booked_slot_locked">مينفعش تقفل ساعة محجوزة.</string>
+    <string name="err_past_slot_locked">مينفعش تعدل ساعة عدت.</string>
+    <string name="err_already_rated">انت قيمت الحجز ده قبل كده.</string>
+    <string name="err_not_attended">التقييم متاح بعد ما صاحب الملعب يأكد حضورك.</string>
+    <string name="err_im_here_too_early">زرار «أنا موجود» بيشتغل قبل الميعاد بساعة بس.</string>
+    <string name="err_invalid_state">الإجراء ده مش متاح دلوقتي.</string>
+    <string name="err_validation">راجع البيانات المطلوبة.</string>
+    <string name="err_not_found">مش لاقيين اللي بتدور عليه.</string>
+    <string name="err_not_signed_in">لازم تسجل دخول الأول.</string>
+
+    <!-- Notification channels -->
+    <string name="channel_bookings">الحجوزات</string>
+    <string name="channel_reminders">التذكيرات</string>
+    <string name="channel_no_show">تنبيهات عدم الحضور</string>
+    <string name="channel_owner">صاحب الملعب</string>
+    <string name="channel_auth">كود الدخول</string>
+
+    <!-- Notifications -->
+    <string name="notif_otp_title">كود الدخول لـ CourtPulse</string>
+    <string name="notif_otp_body">الكود بتاعك هو %1$s</string>
+    <string name="notif_booking_title">تم تأكيد الحجز ✅</string>
+    <string name="notif_booking_body">%1$s • %2$s • %3$s — كود الحجز %4$s</string>
+    <string name="notif_reminder_title">ماتشك كمان ساعة ⚽</string>
+    <string name="notif_reminder_body">%1$s • %2$s — الكود %3$s</string>
+    <string name="notif_arrived_title">اللاعب وصل</string>
+    <string name="notif_arrived_body">%1$s وصل لحجز %2$s (كود %3$s). أكد استلام الدفع.</string>
+    <string name="notif_attended_title">تم تأكيد حضورك</string>
+    <string name="notif_attended_body">قيّم تجربتك في %1$s.</string>
+    <string name="notif_warning_title">تحذير عدم حضور</string>
+    <string name="notif_warning_body">اتسجل عليك No-show (%1$d/%2$d). عند 3 بلاغات الحساب هيتوقف.</string>
+    <string name="notif_banned_title">تم إيقاف حسابك</string>
+    <string name="notif_banned_body">حسابك اتوقف بسبب 3 بلاغات عدم حضور.</string>
+    <string name="notif_objection_title">اعتراض جديد على بلاغ</string>
+    <string name="notif_objection_body">%1$s اعترض على بلاغ عدم الحضور.</string>
+    <string name="notif_objection_accepted_title">تم قبول اعتراضك</string>
+    <string name="notif_objection_accepted_body">البلاغ اتلغى ومش هيتحسب عليك.</string>
+    <string name="notif_objection_rejected_title">تم رفض اعتراضك</string>
+    <string name="notif_objection_rejected_body">صاحب الملعب رفض الاعتراض والبلاغ لسه قائم.</string>
+    <string name="notif_app_approved_title">مبروك! ملعبك اتقبل 🏟️</string>
+    <string name="notif_app_approved_body">تبويب «ملعبي» بقى متاح في حسابك.</string>
+    <string name="notif_app_rejected_title">تم رفض طلب تسجيل الملعب</string>
+    <string name="notif_app_rejected_body">السبب: %1$s</string>
+    <string name="notif_test_title">إشعار تجريبي</string>
+    <string name="notif_test_body">الإشعارات شغالة تمام 👌</string>
+
+    <!-- Share -->
+    <string name="share_booking_text">⚽ حجز CourtPulse\nكود الحجز: *%1$s*\nالملعب: %2$s\nاليوم: %3$s\nالساعة: %4$s\nالعنوان: %5$s\nالسعر: %6$s (كاش في الملعب)\nالخريطة: %7$s</string>
+
+    <!-- Tabs -->
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_bookings">حجوزاتي</string>
+    <string name="tab_owner">ملعبي</string>
+    <string name="tab_favorites">المفضلة</string>
+    <string name="tab_profile">بروفايل</string>
+
+    <!-- Splash / Terms / Login -->
+    <string name="lang_toggle">عربي / EN</string>
+    <string name="splash_image_cd">ملعب كرة قدم ليلي بإضاءة نيون خضراء</string>
+    <string name="splash_ready">ملاعب جاهزة للحجز</string>
+    <string name="splash_tagline">احجز ملعبك في ثواني</string>
+    <string name="splash_body">أسرع طريقة لحجز ملاعب الخماسي والسباعي في مصر بتأكيد فوري ومواعيد مباشرة.</string>
+    <string name="action_start">ابدأ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="terms_header">قواعد اللعب والحجز</string>
+    <string name="terms_title">الشروط وسياسة الإلغاء</string>
+    <string name="terms_intro">نلتزم بضمان مواعيد دقيقة للجميع. يرجى مراجعة قواعد الحضور والإلغاء قبل المتابعة.</string>
+    <string name="terms_cancel_title">سياسة الإلغاء الصارمة</string>
+    <string name="terms_cancel_body">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب No-show</string>
+    <string name="terms_strikes_title">قاعدة الـ 3 مخالفات (3-Strike Ban)</string>
+    <string name="terms_strikes_body">تسجيل 3 حالات No-show يؤدي إلى حظر الحساب تلقائياً من الحجز لمدة 30 يوماً لضمان جدية المواعيد.</string>
+    <string name="terms_arrival_title">الحضور قبل المباراة</string>
+    <string name="terms_arrival_body">يرجى التواجد بالملعب قبل موعد الحجز بـ 10 دقائق على الأقل لتسجيل الدخول.</string>
+    <string name="terms_accept">أوافق وأكمل</string>
+    <string name="login_title">تسجيل الدخول</string>
+    <string name="login_subtitle">سجّل ببريدك الإلكتروني لاستلام كود التحقق المكون من 6 أرقام.</string>
+    <string name="login_email_label">البريد الإلكتروني</string>
+    <string name="login_send_code">إرسال كود التحقق</string>
+    <string name="login_otp_label">أدخل كود التحقق (6 أرقام)</string>
+    <string name="login_resend">إعادة إرسال الكود</string>
+    <string name="login_resend_in">إعادة الإرسال بعد %1$s</string>
+    <string name="login_verify">تأكيد ودخول</string>
+    <string name="login_or">أو</string>
+    <string name="login_google">المتابعة باستخدام Google</string>
+    <string name="login_code_sent">بعتنالك الكود على %1$s</string>
+    <string name="login_debug_otp_hint">وضع التجربة: الكود هو %1$s</string>
+    <string name="google_picker_title">اختار حساب Google</string>
+    <string name="google_picker_body">للمتابعة إلى CourtPulse</string>
+</resources>

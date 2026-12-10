@@ -1,49 +1,72 @@
 package com.courtpulse.app
 
-import android.Manifest
-import android.os.Build
+import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import com.courtpulse.app.services.NotificationHelper
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import com.courtpulse.app.player.navigation.PlayerNavHost
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.courtpulse.app.core.AppLanguage
+import com.courtpulse.app.core.SettingsStore
+import com.courtpulse.app.core.withLanguage
+import com.courtpulse.app.notifications.Notifier
+import com.courtpulse.app.ui.AppRoot
+import com.courtpulse.app.ui.AppViewModel
+import com.courtpulse.app.ui.common.LocalAppLanguage
+import com.courtpulse.app.ui.common.LocalNow
 import com.courtpulse.app.ui.theme.CourtPulseTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
- * نقطة الدخول الرئيسية. بتبدأ بـ Player Module (Splash ← Login ← Terms ← Home) بـ Mock Data،
- * وOwner Module بيتفتح من البروفايل ("سجّل ملعبك"). TODO(Backend): تسجيل دخول حقيقي واختيار الدور.
+ * Single activity. The language is applied in [attachBaseContext] (strings + layout direction);
+ * when the user switches language the activity is recreated, which flips RTL/LTR instantly
+ * while keeping the navigation back stack.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var notifier: Notifier
 
-    // Android 13+: من غير طلب POST_NOTIFICATIONS وقت التشغيل، تذكيرات الحجز وإشعارات FCM مش هتظهر خالص.
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* NotificationHelper بيفحص قبل كل عرض */ }
+    private var appliedLanguage: AppLanguage = AppLanguage.AR
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestNotificationPermissionIfNeeded()
-        enableEdgeToEdge()
-        setContent {
-            CourtPulseTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    PlayerNavHost()
-                }
-            }
-        }
+    override fun attachBaseContext(newBase: Context) {
+        appliedLanguage = SettingsStore.readLanguageBlocking(newBase)
+        super.attachBaseContext(newBase.withLanguage(appliedLanguage))
     }
 
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !NotificationHelper.hasNotificationPermission(this)
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        setContent {
+            val vm: AppViewModel = hiltViewModel()
+            val state by vm.state.collectAsStateWithLifecycle()
+            val wanted = state?.settings?.language
+            LaunchedEffect(wanted) {
+                if (wanted != null && wanted != appliedLanguage) {
+                    notifier.createChannels(wanted)
+                    recreate()
+                }
+            }
+            CourtPulseTheme(appliedLanguage) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (appliedLanguage == AppLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    LocalAppLanguage provides appliedLanguage,
+                    LocalNow provides (state?.now ?: System.currentTimeMillis()),
+                ) {
+                    AppRoot(vm, state)
+                }
+            }
         }
     }
 }

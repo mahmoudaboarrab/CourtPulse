@@ -1,18 +1,18 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
+// Top-level build file.
 
-// AGP 9 يأتي مع Kotlin 2.2.10 مدمج، ونرفعه هنا ليتطابق مع Compose compiler plugin
+// AGP 9 ships built-in Kotlin; we pin KGP so it matches the Compose / serialization compiler plugins.
 buildscript {
     dependencies {
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin") {
-            version { strictly("2.3.10") } // يجب أن يطابق kotlin في gradle/libs.versions.toml
+            version { strictly("2.3.10") } // must match `kotlin` in gradle/libs.versions.toml
         }
     }
 }
 
 plugins {
     alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt.android) apply false
-    alias(libs.plugins.google.services) apply false
 }
