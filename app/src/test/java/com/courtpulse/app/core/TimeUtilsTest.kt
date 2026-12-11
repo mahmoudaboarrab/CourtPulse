@@ -9,6 +9,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.TimeZone
+import java.time.ZoneId
 
 class TimeUtilsTest {
 
@@ -74,6 +75,16 @@ class TimeUtilsTest {
         assertEquals("21:30", TimeUtils.clockLabel(epoch))
     }
 
+    @Test
+    fun slotStart_keepsWallClockHourOnDstDay() {
+        val cairo = ZoneId.of("Africa/Cairo")
+        TimeZone.setDefault(TimeZone.getTimeZone(cairo))
+        // Egypt springs forward at 00:00 on Fri 24 Apr 2026 (that midnight does not exist).
+        val dstDay = LocalDate.of(2026, 4, 24)
+        assertEquals(dstDay.atTime(21, 0).atZone(cairo).toInstant().toEpochMilli(), TimeUtils.slotStart(dstDay, 21))
+        assertEquals("21:00", TimeUtils.clockLabel(TimeUtils.slotStart(dstDay, 21)))
+    }
+
     // ── Date labels ──
 
     @Test
@@ -111,7 +122,7 @@ class TimeUtilsTest {
     @Test
     fun businessRuleConstants() {
         assertEquals(4 * 3_600_000L, TimeUtils.FREE_CANCEL_WINDOW_MS)
-        assertEquals(30 * 60_000L, TimeUtils.NO_SHOW_AFTER_MS)
+        assertEquals(10 * 60_000L, TimeUtils.NO_SHOW_AFTER_MS)
         assertEquals(3_600_000L, TimeUtils.REMINDER_BEFORE_MS)
         assertEquals(30 * 86_400_000L, TimeUtils.BAN_DURATION_MS)
         assertEquals(3, TimeUtils.MAX_STRIKES)

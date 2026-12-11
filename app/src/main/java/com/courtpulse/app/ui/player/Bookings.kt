@@ -21,7 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -120,6 +120,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import com.courtpulse.app.domain.NoShowReport
 
 // ───────────────────────────── Shared bits ─────────────────────────────
 
@@ -253,7 +254,7 @@ fun BookingSuccessScreen(onClose: () -> Unit, onMyBookings: () -> Unit, vm: Book
                         CpButton(
                             stringResource(R.string.action_whatsapp),
                             { if (!Intents.shareWhatsApp(context, share)) vm.whatsappMissing() },
-                            Modifier.weight(1f), style = BtnStyle.Secondary, size = BtnSize.Sm, icon = Icons.Outlined.Chat,
+                            Modifier.weight(1f), style = BtnStyle.Secondary, size = BtnSize.Sm, icon = Icons.AutoMirrored.Outlined.Chat,
                             iconTint = CpColors.Primary,
                         )
                     }
@@ -431,7 +432,7 @@ private fun BookingCard(
             Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
                 CpButton(
                     stringResource(R.string.action_share), { if (!Intents.shareWhatsApp(context, share)) onWhatsappMissing() },
-                    Modifier.weight(1f), style = BtnStyle.Secondary, size = BtnSize.Sm, icon = Icons.Outlined.Chat, iconTint = CpColors.Primary,
+                    Modifier.weight(1f), style = BtnStyle.Secondary, size = BtnSize.Sm, icon = Icons.AutoMirrored.Outlined.Chat, iconTint = CpColors.Primary,
                 )
                 CpButton(
                     stringResource(R.string.action_maps), { Intents.openMaps(context, b.court.lat, b.court.lng) },
@@ -447,7 +448,7 @@ private fun BookingCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     ReportBadge(b)
                     Box(Modifier.weight(1f))
-                    if (b.report.status == ReportStatus.ACTIVE) {
+                    if (b.report.status == ReportStatus.ACTIVE && !b.report.isLateCancellation) {
                         CpButton(stringResource(R.string.action_object), onObjection, style = BtnStyle.Secondary, size = BtnSize.Sm, icon = Icons.Outlined.Gavel, iconTint = CpColors.Warning)
                     } else {
                         CpButton(stringResource(R.string.action_details), onObjection, style = BtnStyle.Muted, size = BtnSize.Sm)
@@ -604,7 +605,12 @@ fun ObjectionScreen(onBack: () -> Unit, vm: ObjectionViewModel = hiltViewModel()
                         }
                     }
                     Text(stringResource(R.string.objection_warning_body), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant)
-                    r?.note?.let { InfoCell(stringResource(R.string.owner_note_label), it) }
+                    r?.note?.let {
+                        InfoCell(
+                            stringResource(R.string.owner_note_label),
+                            if (it == NoShowReport.LATE_CANCEL_NOTE) stringResource(R.string.report_note_late_cancel) else it,
+                        )
+                    }
                 }
                 // Booking details
                 CpCard {
@@ -620,7 +626,9 @@ fun ObjectionScreen(onBack: () -> Unit, vm: ObjectionViewModel = hiltViewModel()
                     )
                 }
                 when (r?.status) {
-                    ReportStatus.ACTIVE -> CpTextField(
+                    ReportStatus.ACTIVE -> if (r.isLateCancellation) {
+                        StatusNote(stringResource(R.string.objection_late_cancel_info), CpColors.OnSurfaceVariant)
+                    } else CpTextField(
                         note, { note = it.take(300) }, Modifier.fillMaxWidth(),
                         label = stringResource(R.string.objection_note_label),
                         placeholder = stringResource(R.string.objection_note_placeholder),
@@ -634,7 +642,7 @@ fun ObjectionScreen(onBack: () -> Unit, vm: ObjectionViewModel = hiltViewModel()
                 r?.objectionNote?.let { InfoCell(stringResource(R.string.objection_note_label), it) }
                 EventLogCard(log)
             }
-            if (r?.status == ReportStatus.ACTIVE) {
+            if (r?.status == ReportStatus.ACTIVE && !r.isLateCancellation) {
                 BottomBar {
                     CpButton(
                         stringResource(R.string.objection_submit), { vm.submit(note) }, Modifier.weight(1f),
@@ -715,7 +723,7 @@ fun BannedScreen(
                                 }
                                 ReportBadge(b)
                             }
-                            if (b.report?.status == ReportStatus.ACTIVE) {
+                            if (b.report?.status == ReportStatus.ACTIVE && !b.report.isLateCancellation) {
                                 CpButton(
                                     stringResource(R.string.objection_submit), { onObjection(b.id) }, Modifier.fillMaxWidth(),
                                     style = BtnStyle.Secondary, size = BtnSize.Sm, icon = Icons.Outlined.HowToReg, iconTint = CpColors.Primary,

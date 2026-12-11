@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material.icons.outlined.VerifiedUser
@@ -56,6 +57,7 @@ import com.courtpulse.app.R
 import com.courtpulse.app.core.ErrorCode
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.GoogleAccount
+import com.courtpulse.app.domain.normalizeEgyptianMobile
 import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpDialog
 import com.courtpulse.app.ui.common.CpViewModel
@@ -427,5 +429,77 @@ private fun GoogleButton(loading: Boolean, onClick: () -> Unit) {
     ) {
         Image(painterResource(R.drawable.ic_google), null, Modifier.size(20.dp))
         Text(stringResource(R.string.login_google), style = CpTheme.type.labelLg, color = CpColors.OnSurface)
+    }
+}
+
+// ───────────────────────────── 4. Blocking mobile-number step ─────────────────────────────
+
+/**
+ * Shown by AppRoot before any other graph while the signed-in account has no valid Egyptian mobile
+ * (new sign-ups and old accounts). Saving updates the session user, so AppRoot moves on by itself.
+ */
+@HiltViewModel
+class PhoneRequiredViewModel @Inject constructor(private val auth: AuthRepository) : CpViewModel() {
+    private val _phone = MutableStateFlow("")
+    val phone: StateFlow<String> = _phone.asStateFlow()
+    private val _showError = MutableStateFlow(false)
+    val showError: StateFlow<Boolean> = _showError.asStateFlow()
+
+    fun setPhone(v: String) {
+        _phone.value = v.filter { it.isDigit() || it == '+' }.take(15)
+        _showError.value = false
+    }
+
+    fun save() {
+        val p = _phone.value
+        // Same rule as the repository (normalizeEgyptianMobile); checked here too for an inline error.
+        if (normalizeEgyptianMobile(p) == null) {
+            _showError.value = true
+            return
+        }
+        action("save", onError = { code -> if (code == ErrorCode.INVALID_PHONE) _showError.value = true }) {
+            auth.updatePhone(p)
+        }
+    }
+}
+
+@Composable
+fun PhoneRequiredScreen(onLogout: () -> Unit, vm: PhoneRequiredViewModel = hiltViewModel()) {
+    CollectMessages(vm)
+    val phone by vm.phone.collectAsStateWithLifecycle()
+    val showError by vm.showError.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+
+    FullScreenBox {
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = CpSpacing.page, vertical = CpSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(CpSpacing.xl),
+        ) {
+            IconTile(Icons.Outlined.PhoneAndroid, CpColors.Primary, container = CpColors.Primary.copy(alpha = 0.15f))
+            Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
+                Text(stringResource(R.string.phone_required_title), style = CpTheme.type.headlineLgMobile, color = CpColors.OnSurface)
+                Text(stringResource(R.string.phone_required_body), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant)
+            }
+            CpCard(gap = CpSpacing.md) {
+                CpTextField(
+                    phone, vm::setPhone, Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.profile_phone), placeholder = "01X XXXX XXXX", ltr = true, mono = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+                    isError = showError,
+                )
+                if (showError) {
+                    Text(stringResource(R.string.err_invalid_phone), style = CpTheme.type.bodySm, color = CpColors.Error)
+                }
+                CpButton(
+                    stringResource(R.string.action_save), vm::save, Modifier.fillMaxWidth(),
+                    enabled = phone.isNotBlank(), loading = busy == "save",
+                )
+            }
+            CpButton(
+                stringResource(R.string.action_logout), onLogout, Modifier.fillMaxWidth(),
+                style = BtnStyle.Muted, enabled = busy == null,
+            )
+        }
     }
 }

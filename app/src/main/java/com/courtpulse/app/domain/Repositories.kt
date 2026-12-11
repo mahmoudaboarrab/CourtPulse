@@ -27,7 +27,11 @@ interface AuthRepository {
     suspend fun verifyOtp(email: String, code: String): User
     fun googleAccounts(): List<GoogleAccount>
     suspend fun signInWithGoogle(account: GoogleAccount): User
-    suspend fun updateProfile(name: String, phone: String?)
+    /**
+     * Sets the account mobile (blocking step after sign-up and for old accounts without one).
+     * Validated + normalized to 01XXXXXXXXX; the owner's court phone is synced to it.
+     */
+    suspend fun updatePhone(phone: String)
     suspend fun logout()
 }
 
@@ -50,7 +54,7 @@ interface BookingRepository {
     suspend fun book(courtId: Long, date: LocalDate, slotId: Int): Booking
     fun observeMyBookings(): Flow<List<Booking>>
     fun observeBooking(bookingId: Long): Flow<Booking?>
-    /** Free until 4h before start; later = counted as No-show. */
+    /** Free until 4h before start; later = counted as a no-show. */
     suspend fun cancel(bookingId: Long): CancelOutcome
     /** "أنا موجود" → push to the owner "اللاعب وصل". */
     suspend fun imHere(bookingId: Long)
@@ -60,17 +64,15 @@ interface OwnerRepository {
     fun observeMyCourt(): Flow<Court?>
     fun observeCourtBookings(courtId: Long): Flow<List<Booking>>
     fun observeStats(courtId: Long): Flow<OwnerStats>
-    suspend fun findByCode(courtId: Long, code: String): Booking?
     /** "تأكيد استلام الدفع + تأكيد الحجز" → ATTENDED. */
     suspend fun confirmPaymentAndAttendance(bookingId: Long)
     suspend fun setSlotClosed(courtId: Long, date: LocalDate, slotId: Int, closed: Boolean)
     suspend fun setDayClosed(courtId: Long, date: LocalDate, closed: Boolean)
-    suspend fun setWorkingHours(courtId: Long, openHour: Int, closeHour: Int)
     suspend fun updateCourt(courtId: Long, edit: CourtEdit)
 }
 
 interface NoShowRepository {
-    /** Owner: only ≥ 30 min after slot start. 3 strikes → ban. */
+    /** Owner: only ≥ 10 min after slot start (TimeUtils.canReportNoShowAt), else NO_SHOW_TOO_EARLY. 3 strikes → ban. */
     suspend fun report(bookingId: Long, note: String?)
     /** Player: "أنا كنت موجود". */
     suspend fun submitObjection(bookingId: Long, note: String?)

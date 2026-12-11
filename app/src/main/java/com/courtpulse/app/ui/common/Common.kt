@@ -72,7 +72,7 @@ val LocalNow = compositionLocalOf { System.currentTimeMillis() }
 // ───────────────────────────── One-shot UI events ─────────────────────────────
 
 sealed interface UiMessage {
-    data class Text(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiMessage
+    data class Text(@param:StringRes val id: Int, val args: List<Any> = emptyList()) : UiMessage
     data class Error(val code: ErrorCode) : UiMessage
 }
 
@@ -103,6 +103,9 @@ fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.VALIDATION -> R.string.err_validation
     ErrorCode.NOT_FOUND -> R.string.err_not_found
     ErrorCode.NOT_SIGNED_IN -> R.string.err_not_signed_in
+    ErrorCode.OWNER_ACCOUNT -> R.string.err_owner_account
+    ErrorCode.INVALID_PHONE -> R.string.err_invalid_phone
+    ErrorCode.PHONE_REQUIRED -> R.string.err_phone_required
 }
 
 /** Base ViewModel: runs one action at a time, turns [CpException]s into snackbar messages. */
@@ -200,9 +203,9 @@ fun Court.hoursRange(): String = TimeUtils.hourLabel(openHour) + " – " + TimeU
 fun workingHoursLabel(court: Court): String =
     court.workingHoursText ?: stringResource(R.string.working_hours_daily, court.hoursRange())
 
+/** Same app-wide cancellation policy for every court (owners can no longer customise it). */
 @Composable
-fun cancellationPolicyLabel(court: Court): String =
-    court.cancellationPolicy ?: stringResource(R.string.policy_cancel_body_court)
+fun cancellationPolicyLabel(): String = stringResource(R.string.policy_cancel_body_court)
 
 /** "الإثنين 07 ديسمبر • 21:00 – 22:00" */
 @Composable

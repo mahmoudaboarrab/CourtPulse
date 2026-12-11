@@ -147,7 +147,7 @@ class DatabaseSeeder @Inject constructor(
             ownerId = owner, name = name, nameEn = nameEn, area = area.name, address = address, addressEn = addressEn,
             lat = lat, lng = lng, phone = phone, surface = surface.name, format = format, pricePerHour = price,
             openHour = open, closeHour = close, hasLight = light, hasShower = shower, hasParking = parking, hasCafeteria = cafe,
-            photos = photos(n, count), ratingSum = ratingSum, ratingCount = ratingCount, cancellationPolicy = null, workingHoursText = null,
+            photos = photos(n, count), ratingSum = ratingSum, ratingCount = ratingCount, workingHoursText = null,
         )
 
         val COURTS = listOf(

@@ -1,5 +1,8 @@
 package com.courtpulse.app.ui.owner
 
+import com.courtpulse.app.domain.matchesBookingCode
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.FlowPreview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,6 +86,9 @@ import com.courtpulse.app.domain.ReportStatus
 import com.courtpulse.app.domain.Slot
 import com.courtpulse.app.domain.SlotState
 import com.courtpulse.app.domain.Surface
+import com.courtpulse.app.domain.isGoogleMapsLink
+import com.courtpulse.app.domain.maxCloseHour
+import com.courtpulse.app.domain.normalizeEgyptianMobile
 import com.courtpulse.app.ui.OwnerObjectionRoute
 import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpDialog
@@ -122,6 +128,8 @@ import com.courtpulse.app.ui.components.stateColor
 import com.courtpulse.app.ui.player.AmenitiesEditor
 import com.courtpulse.app.ui.player.BookingStatusBadge
 import com.courtpulse.app.ui.player.EventLogCard
+import com.courtpulse.app.ui.player.FieldError
+import com.courtpulse.app.ui.player.HourDropdown
 import com.courtpulse.app.ui.player.PhotosEditor
 import com.courtpulse.app.ui.player.ReportBadge
 import com.courtpulse.app.ui.player.StatusNote
@@ -150,6 +158,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import com.courtpulse.app.domain.NoShowReport
 
 // ───────────────────────────── Shared ─────────────────────────────
 
@@ -348,22 +357,24 @@ class OwnerBookingsViewModel @Inject constructor(
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
-    /** null = no search; -1 = not found; else booking id. */
-    private val _found = MutableStateFlow<Long?>(null)
-    val found: StateFlow<Long?> = _found.asStateFlow()
+
+    /**
+     * Live code search: re-filters while typing (partial match on any part of the code), no button and
+     * no need for all 6 digits. Debounced 250 ms; clearing the field resets at once. null = no search.
+     */
+    @OptIn(FlowPreview::class)
+    val results: StateFlow<List<Booking>?> = combine(
+        _query.debounce { if (it.isEmpty()) 0L else 250L },
+        owner.myCourtBookings(),
+    ) { q, all ->
+        if (q.isEmpty()) null
+        else all.filter { matchesBookingCode(it.code, q) }.sortedWith(compareByDescending<Booking> { it.date }.thenBy { it.slotId })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun retry() = loader.reload()
 
     fun setQuery(q: String) {
-        val digits = q.filter(Char::isDigit).take(6)
-        _query.value = digits
-        _found.value = null
-        if (digits.length == 6) search(digits)
-    }
-
-    private fun search(code: String) = action("search") {
-        val c = court.value ?: owner.observeMyCourt().filterNotNull().first()
-        _found.value = owner.findByCode(c.id, code)?.id ?: -1L
+        _query.value = q.filter(Char::isDigit).take(6)
     }
 
     fun confirm(id: Long) = action("confirm:$id") {
@@ -385,7 +396,7 @@ fun OwnerBookingsScreen(onBack: () -> Unit, onObjection: (Long) -> Unit, vm: Own
     val court by vm.court.collectAsStateWithLifecycle()
     val load by vm.bookings.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
-    val found by vm.found.collectAsStateWithLifecycle()
+    val results by vm.results.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val lang = LocalAppLanguage.current
     val now = LocalNow.current
@@ -411,22 +422,19 @@ fun OwnerBookingsScreen(onBack: () -> Unit, onObjection: (Long) -> Unit, vm: Own
                 verticalArrangement = Arrangement.spacedBy(CpSpacing.md),
             ) {
                 item {
-                    SearchField(query, vm::setQuery, stringResource(R.string.owner_search_placeholder))
+                    SearchField(
+                        query, vm::setQuery, stringResource(R.string.owner_search_placeholder),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
                 }
                 val all = (load as? Load.Ready)?.value
                 if (query.isNotEmpty()) {
                     item { Text(stringResource(R.string.owner_search_result), style = CpTheme.type.titleMd, color = CpColors.OnSurface) }
+                    val r = results
                     when {
-                        busy == "search" || (query.length == 6 && found == null) -> item { LoadingState() }
-                        query.length < 6 -> item { Text(stringResource(R.string.owner_search_hint), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant) }
-                        else -> {
-                            val b = all?.firstOrNull { it.id == found }
-                            if (b == null) {
-                                item { EmptyState(Icons.Outlined.QrCodeScanner, stringResource(R.string.owner_search_none)) }
-                            } else {
-                                item(key = "found") { OwnerBookingCard(b, now, busy, lang, onConfirm, onReport, onObjection) }
-                            }
-                        }
+                        r == null -> item { LoadingState() }
+                        r.isEmpty() -> item { EmptyState(Icons.Outlined.QrCodeScanner, stringResource(R.string.owner_search_none)) }
+                        else -> items(r, key = { it.id }) { b -> OwnerBookingCard(b, now, busy, lang, onConfirm, onReport, onObjection) }
                     }
                 } else {
                     item {
@@ -545,11 +553,18 @@ private fun OwnerBookingCard(
                 CpButton(
                     stringResource(R.string.owner_report_no_show), { onReport(b) }, Modifier.fillMaxWidth(),
                     style = BtnStyle.OutlineDanger, icon = Icons.Outlined.PersonOff, loading = busy == "report:${b.id}",
-                    enabled = true,
+                    // Disabled until 10 min after the start; the repository enforces the same rule.
+                    enabled = canReport,
                 )
                 if (!canReport) {
+                    val opensAt = b.noShowReportOpensAt
+                    val minutesLeft = (opensAt - now + TimeUtils.MINUTE_MS - 1) / TimeUtils.MINUTE_MS
                     Text(
-                        stringResource(R.string.owner_no_show_wait, TimeUtils.clockLabel(b.startAt + TimeUtils.NO_SHOW_AFTER_MS)),
+                        if (minutesLeft in 1..60) {
+                            stringResource(R.string.owner_no_show_wait_minutes, minutesLeft.toInt(), TimeUtils.clockLabel(opensAt))
+                        } else {
+                            stringResource(R.string.owner_no_show_wait, TimeUtils.clockLabel(opensAt))
+                        },
                         style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
                     )
                 }
@@ -583,19 +598,6 @@ class ManageSlotsViewModel @Inject constructor(
         .flatMapLatest { (c, d) -> if (c == null) flowOf(null) else courts.observeSlots(c.id, d) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _open = MutableStateFlow<Int?>(null)
-    private val _close = MutableStateFlow<Int?>(null)
-    val open: StateFlow<Int?> = _open.asStateFlow()
-    val close: StateFlow<Int?> = _close.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            val c = owner.observeMyCourt().filterNotNull().first()
-            _open.value = c.openHour
-            _close.value = if (c.closeHour <= c.openHour) c.closeHour + 24 else c.closeHour
-        }
-    }
-
     fun selectDay(d: LocalDate) { _day.value = d }
 
     fun tap(s: Slot, dayClosed: Boolean) {
@@ -620,27 +622,6 @@ class ManageSlotsViewModel @Inject constructor(
             toast(if (closed) R.string.day_closed_toast else R.string.day_opened_toast)
         }
     }
-
-    fun stepOpen(delta: Int) = _open.update { o ->
-        val n = ((o ?: 16) + delta).coerceIn(0, 23)
-        _close.update { c -> (c ?: (n + 1)).coerceIn(n + 1, n + 24) }
-        n
-    }
-
-    fun stepClose(delta: Int) {
-        val o = _open.value ?: return
-        _close.update { c -> ((c ?: (o + 1)) + delta).coerceIn(o + 1, o + 24) }
-    }
-
-    fun saveHours() {
-        val c = court.value ?: return
-        val o = _open.value ?: return
-        val cl = _close.value ?: return
-        action("hours") {
-            owner.setWorkingHours(c.id, o, cl)
-            toast(R.string.slots_hours_saved)
-        }
-    }
 }
 
 @Composable
@@ -649,8 +630,6 @@ fun ManageSlotsScreen(onBack: () -> Unit, vm: ManageSlotsViewModel = hiltViewMod
     val court by vm.court.collectAsStateWithLifecycle()
     val slots by vm.slots.collectAsStateWithLifecycle()
     val day by vm.day.collectAsStateWithLifecycle()
-    val open by vm.open.collectAsStateWithLifecycle()
-    val close by vm.close.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val lang = LocalAppLanguage.current
 
@@ -700,37 +679,7 @@ fun ManageSlotsScreen(onBack: () -> Unit, vm: ManageSlotsViewModel = hiltViewMod
                         }
                     }
                 }
-                // Working hours
-                CpCard {
-                    Text(stringResource(R.string.slots_hours_title), style = CpTheme.type.titleMd, color = CpColors.OnSurface)
-                    Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                        HourStepper(stringResource(R.string.slots_open_at), open, Modifier.weight(1f)) { vm.stepOpen(it) }
-                        HourStepper(stringResource(R.string.slots_close_at), close, Modifier.weight(1f)) { vm.stepClose(it) }
-                    }
-                    CpButton(
-                        stringResource(R.string.slots_hours_save), vm::saveHours, Modifier.fillMaxWidth(), style = BtnStyle.Secondary,
-                        loading = busy == "hours",
-                    )
-                }
             }
-        }
-    }
-}
-
-@Composable
-private fun HourStepper(label: String, hour: Int?, modifier: Modifier, onStep: (Int) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
-        Text(label, style = CpTheme.type.labelMd, color = CpColors.OnSurfaceVariant)
-        Row(
-            Modifier.fillMaxWidth().clip(CpShapes.md).background(CpColors.SurfaceContainerHigh)
-                .border(1.dp, CpColors.Outline, CpShapes.md).padding(CpSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CpIconButton(Icons.Outlined.Remove, stringResource(R.string.cd_decrease), { onStep(-1) }, size = 32.dp, iconSize = 18.dp)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                LtrText(hour?.let { TimeUtils.hourLabel(it) } ?: "--:--", CpTheme.type.monoTitle, CpColors.OnSurface)
-            }
-            CpIconButton(Icons.Outlined.Add, stringResource(R.string.cd_increase), { onStep(1) }, size = 32.dp, iconSize = 18.dp)
         }
     }
 }
@@ -800,20 +749,21 @@ private fun OwnerSlotCell(slot: Slot, modifier: Modifier, loading: Boolean, onCl
 data class EditCourtForm(
     val name: String = "",
     val mapsLink: String = "",
-    val phone: String = "",
     val surface: Surface = Surface.ARTIFICIAL,
     val price: String = "",
     val light: Boolean = false,
     val shower: Boolean = false,
     val parking: Boolean = false,
     val cafeteria: Boolean = false,
-    val workingHours: String = "",
-    val policy: String = "",
+    /** Slot ids: close > 24 means after midnight. */
+    val openHour: Int = 16,
+    val closeHour: Int = 26,
     val photos: List<String> = emptyList(),
     val showErrors: Boolean = false,
 ) {
     val priceInt get() = price.toIntOrNull()?.takeIf { it > 0 }
-    val valid get() = name.isNotBlank() && priceInt != null && photos.size in 3..5 && phone.count { it.isDigit() } >= 10
+    val mapsError get() = !isGoogleMapsLink(mapsLink)
+    val valid get() = name.isNotBlank() && priceInt != null && photos.size in 3..5 && !mapsError
 }
 
 @HiltViewModel
@@ -824,15 +774,18 @@ class EditCourtViewModel @Inject constructor(private val owner: OwnerRepository)
     private val _saved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val saved: SharedFlow<Unit> = _saved.asSharedFlow()
 
-    fun prefill(c: Court, defaultPolicy: String, defaultHours: String) {
+    fun prefill(c: Court) {
         if (_form.value != null) return
         _form.value = EditCourtForm(
-            c.name, mapsUrl(c.lat, c.lng), c.phone, c.surface, c.pricePerHour.toString(), c.hasLight, c.hasShower, c.hasParking,
-            c.hasCafeteria, c.workingHoursText ?: defaultHours, c.cancellationPolicy ?: defaultPolicy, c.photos,
+            c.name, mapsUrl(c.lat, c.lng), c.surface, c.pricePerHour.toString(), c.hasLight, c.hasShower, c.hasParking,
+            c.hasCafeteria, c.openHour, if (c.closeHour <= c.openHour) c.closeHour + 24 else c.closeHour,
+            c.photos,
         )
     }
 
     fun update(f: (EditCourtForm) -> EditCourtForm) = _form.update { it?.let(f) }
+    fun setOpen(h: Int) = update { it.copy(openHour = h, closeHour = it.closeHour.coerceIn(h + 1, maxCloseHour(h))) }
+    fun setClose(h: Int) = update { it.copy(closeHour = h.coerceIn(it.openHour + 1, maxCloseHour(it.openHour))) }
     fun addPhotos(uris: List<String>) = update { it.copy(photos = (it.photos + uris).distinct().take(5)) }
     fun removePhoto(p: String) = update { it.copy(photos = it.photos - p) }
     fun samplePhotos() = addPhotos(listOf("court_4_1", "court_5_2", "court_6_3"))
@@ -849,8 +802,8 @@ class EditCourtViewModel @Inject constructor(private val owner: OwnerRepository)
             owner.updateCourt(
                 c.id,
                 CourtEdit(
-                    f.name.trim(), f.mapsLink.trim(), f.phone.trim(), f.surface, f.priceInt!!, f.light, f.shower, f.parking, f.cafeteria,
-                    f.workingHours.trim(), f.policy.trim(), f.photos,
+                    f.name.trim(), f.mapsLink.trim(), f.surface, f.priceInt!!, f.light, f.shower, f.parking, f.cafeteria,
+                    f.openHour, f.closeHour, f.photos,
                 ),
             )
             toast(R.string.edit_saved)
@@ -865,10 +818,8 @@ fun EditCourtScreen(onBack: () -> Unit, vm: EditCourtViewModel = hiltViewModel()
     val court by vm.court.collectAsStateWithLifecycle()
     val form by vm.form.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    val defaultPolicy = stringResource(R.string.policy_cancel_body_court)
     val c = court
-    val defaultHours = c?.let { stringResource(R.string.working_hours_daily, TimeUtils.hourLabel(it.openHour) + " – " + TimeUtils.hourLabel(it.closeHour)) }.orEmpty()
-    LaunchedEffect(c?.id) { if (c != null) vm.prefill(c, defaultPolicy, defaultHours) }
+    LaunchedEffect(c?.id) { if (c != null) vm.prefill(c) }
     LaunchedEffect(vm) { vm.saved.collect { onBack() } }
 
     FullScreenBox {
@@ -894,36 +845,40 @@ fun EditCourtScreen(onBack: () -> Unit, vm: EditCourtViewModel = hiltViewModel()
                     label = stringResource(R.string.apply_court_name), isError = f.showErrors && f.name.isBlank(),
                 )
                 CpTextField(
-                    f.mapsLink, { v -> vm.update { it.copy(mapsLink = v.take(200)) } }, Modifier.fillMaxWidth(),
+                    f.mapsLink, { v -> vm.update { it.copy(mapsLink = v.trim().take(600)) } }, Modifier.fillMaxWidth(),
                     label = stringResource(R.string.edit_maps), ltr = true, mono = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), isError = f.showErrors && f.mapsError,
                 )
+                if (f.showErrors && f.mapsError) FieldError(stringResource(R.string.apply_maps_error))
+                // Read-only: the court phone is the owner's account phone (synced by the repository).
                 CpTextField(
-                    f.phone, { v -> vm.update { it.copy(phone = v.filter { ch -> ch.isDigit() || ch == '+' }.take(15)) } }, Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.apply_phone), ltr = true, mono = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    isError = f.showErrors && f.phone.count { it.isDigit() } < 10,
+                    c?.phone.orEmpty(), {}, Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.apply_phone), ltr = true, mono = true, enabled = false,
                 )
+                Text(stringResource(R.string.edit_phone_note), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
                 SurfacePicker(f.surface) { s -> vm.update { it.copy(surface = s) } }
                 CpTextField(
                     f.price, { v -> vm.update { it.copy(price = v.filter(Char::isDigit).take(5)) } }, Modifier.fillMaxWidth(),
                     label = stringResource(R.string.apply_price), ltr = true, mono = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = f.showErrors && f.priceInt == null,
                 )
-                CpTextField(
-                    f.workingHours, { v -> vm.update { it.copy(workingHours = v.take(80)) } }, Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.apply_hours),
-                )
+                if (f.showErrors && f.priceInt == null) FieldError(stringResource(R.string.apply_price_error))
+                Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
+                    Text(stringResource(R.string.apply_hours), style = CpTheme.type.labelMd, color = CpColors.OnSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
+                        HourDropdown(stringResource(R.string.apply_open_at), f.openHour, (0..23).toList(), Modifier.weight(1f), vm::setOpen)
+                        HourDropdown(
+                            stringResource(R.string.apply_close_at), f.closeHour, ((f.openHour + 1)..maxCloseHour(f.openHour)).toList(),
+                            Modifier.weight(1f), vm::setClose,
+                        )
+                    }
+                }
                 AmenitiesEditor(
                     f.light, f.shower, f.parking, f.cafeteria,
                     onLight = { v -> vm.update { it.copy(light = v) } },
                     onShower = { v -> vm.update { it.copy(shower = v) } },
                     onParking = { v -> vm.update { it.copy(parking = v) } },
                     onCafeteria = { v -> vm.update { it.copy(cafeteria = v) } },
-                )
-                CpTextField(
-                    f.policy, { v -> vm.update { it.copy(policy = v.take(300)) } }, Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.edit_policy), singleLine = false, minLines = 3,
                 )
             }
             BottomBar {
@@ -993,7 +948,14 @@ fun OwnerObjectionScreen(onBack: () -> Unit, vm: OwnerObjectionViewModel = hiltV
                         ),
                     )
                     HDivider()
-                    InfoCell(stringResource(R.string.objr_report_note), r?.note ?: stringResource(R.string.objr_no_note))
+                    InfoCell(
+                        stringResource(R.string.objr_report_note),
+                        when (val n = r?.note) {
+                            null -> stringResource(R.string.objr_no_note)
+                            NoShowReport.LATE_CANCEL_NOTE -> stringResource(R.string.report_note_late_cancel)
+                            else -> n
+                        },
+                    )
                     InfoCell(stringResource(R.string.objr_objection_note), r?.objectionNote ?: stringResource(R.string.objr_no_note))
                 }
                 when (r?.status) {

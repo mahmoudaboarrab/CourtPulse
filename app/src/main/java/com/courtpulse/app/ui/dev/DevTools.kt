@@ -185,10 +185,10 @@ fun DevToolsScreen(onBack: () -> Unit, vm: DevToolsViewModel = hiltViewModel()) 
                         }
                         LtrText(u.email, CpTheme.type.monoSm, CpColors.OnSurfaceVariant)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(CpSpacing.xs), verticalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
-                            CpBadge(stringResource(R.string.profile_badge_player), style = CpTheme.type.labelSm, content = CpColors.OnSurfaceVariant)
+                            if (!u.isOwner) CpBadge(stringResource(R.string.profile_badge_player), style = CpTheme.type.labelSm, content = CpColors.OnSurfaceVariant)
                             if (u.isOwner) CpBadge(stringResource(R.string.profile_badge_owner), style = CpTheme.type.labelSm)
                             if (u.isAdmin) CpBadge(stringResource(R.string.profile_badge_admin), style = CpTheme.type.labelSm, content = CpColors.Warning)
-                            if (u.isBanned(appNow)) CpBadge(stringResource(R.string.dev_banned_badge), style = CpTheme.type.labelSm, content = CpColors.Error)
+                            if (!u.isOwner && u.isBanned(appNow)) CpBadge(stringResource(R.string.dev_banned_badge), style = CpTheme.type.labelSm, content = CpColors.Error)
                         }
                     }
                 }

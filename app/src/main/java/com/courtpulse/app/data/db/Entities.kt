@@ -49,8 +49,6 @@ data class CourtEntity(
     val photos: String,
     val ratingSum: Int,
     val ratingCount: Int,
-    /** Owner custom text; null = default policy text. The 4-hour rule is always enforced. */
-    val cancellationPolicy: String?,
     val workingHoursText: String?,
 )
 

@@ -42,6 +42,9 @@ class Session @Inject constructor(private val store: SettingsStore, private val 
     suspend fun userIdOrNull(): String? = store.current().userId
     suspend fun requireUserId(): String = userIdOrNull() ?: throw CpException(ErrorCode.NOT_SIGNED_IN)
     suspend fun requireUser(): UserEntity = db.users().get(requireUserId()) ?: throw CpException(ErrorCode.NOT_SIGNED_IN)
+
+    /** One role per account: a court owner is never a player. */
+    suspend fun requirePlayer(): UserEntity = requireUser().also { if (it.isOwner) throw CpException(ErrorCode.OWNER_ACCOUNT) }
 }
 
 /** Localized strings for notifications, in the language currently chosen in the app. */

@@ -12,7 +12,7 @@ object TimeUtils {
     const val MINUTE_MS = 60_000L
     const val DAY_MS = 24 * HOUR_MS
     const val FREE_CANCEL_WINDOW_MS = 4 * HOUR_MS
-    const val NO_SHOW_AFTER_MS = 30 * MINUTE_MS
+    const val NO_SHOW_AFTER_MS = 10 * MINUTE_MS
     const val REMINDER_BEFORE_MS = HOUR_MS
     const val BAN_DURATION_MS = 30 * DAY_MS
     const val MAX_STRIKES = 3
@@ -20,9 +20,19 @@ object TimeUtils {
 
     fun today(now: Long): LocalDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
 
-    /** Slot id = hour of the operating day; 24/25 are after midnight. */
+    /** Moment the owner may report a no-show: [NO_SHOW_AFTER_MS] (10 min) after the slot starts. */
+    fun noShowReportOpensAt(startAt: Long): Long = startAt + NO_SHOW_AFTER_MS
+
+    /** Single source of the no-show timing rule (enforced by the repository, mirrored by the UI button). */
+    fun canReportNoShowAt(startAt: Long, now: Long): Boolean = now >= noShowReportOpensAt(startAt)
+
+    /**
+     * Slot id = hour of the operating day; 24/25 are after midnight.
+     * Computed on the wall clock (date + N hours, then zoned) so DST days (Egypt switches at 00:00)
+     * still give 21:00 for slot 21 instead of being shifted by an hour.
+     */
     fun slotStart(date: LocalDate, slotId: Int): Long =
-        date.atStartOfDay(zone).toInstant().toEpochMilli() + slotId * HOUR_MS
+        date.atStartOfDay().plusHours(slotId.toLong()).atZone(zone).toInstant().toEpochMilli()
 
     fun hourLabel(slotId: Int): String = (slotId % 24).toString().padStart(2, '0') + ":00"
 

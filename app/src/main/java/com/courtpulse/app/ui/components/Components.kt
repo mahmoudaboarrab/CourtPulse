@@ -454,12 +454,19 @@ fun CpTextField(
 }
 
 @Composable
-fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+) {
     var focused by remember { mutableStateOf(false) }
     val border = stateColor(if (focused) CpColors.Primary else CpColors.OutlineVariant)
     val style = CpTheme.type.bodyMd.copy(color = CpColors.OnSurface)
     BasicTextField(
         value = value, onValueChange = onValueChange, singleLine = true, textStyle = style,
+        keyboardOptions = keyboardOptions,
         cursorBrush = SolidColor(CpColors.Primary),
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->

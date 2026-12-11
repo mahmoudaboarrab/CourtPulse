@@ -127,8 +127,6 @@ interface BookingDao {
     fun observeFullForCourt(courtId: Long): Flow<List<BookingFull>>
 
     @Transaction
-    @Query("SELECT * FROM bookings WHERE courtId = :courtId AND code = :code LIMIT 1")
-    suspend fun findByCode(courtId: Long, code: String): BookingFull?
 
     @Query("SELECT * FROM bookings WHERE status = 'CONFIRMED' AND reminderSent = 0 AND startAt > :now AND startAt <= :until")
     suspend fun dueReminders(now: Long, until: Long): List<BookingEntity>
@@ -141,6 +139,10 @@ interface BookingDao {
 
     @Query("SELECT * FROM bookings WHERE status = 'CONFIRMED' AND playerId = :playerId AND startAt > :now ORDER BY startAt LIMIT 1")
     suspend fun nextUpcomingForPlayer(playerId: String, now: Long): BookingEntity?
+
+    /** CONFIRMED bookings of a player that have not ended yet. */
+    @Query("SELECT * FROM bookings WHERE status = 'CONFIRMED' AND playerId = :playerId AND startAt + 3600000 > :now")
+    suspend fun activeUpcomingForPlayer(playerId: String, now: Long): List<BookingEntity>
 
     @Query("SELECT COUNT(*) FROM bookings")
     suspend fun count(): Int
@@ -196,6 +198,9 @@ interface MiscDao {
     @Query("SELECT * FROM owner_applications WHERE userId = :userId ORDER BY createdAt DESC LIMIT 1")
     fun observeLatestApplication(userId: String): Flow<OwnerApplicationEntity?>
 
+    @Query("SELECT * FROM owner_applications WHERE userId = :userId ORDER BY createdAt DESC LIMIT 1")
+    suspend fun latestApplication(userId: String): OwnerApplicationEntity?
+
     @Query("SELECT * FROM owner_applications WHERE status = 'PENDING' ORDER BY createdAt")
     fun observePendingApplications(): Flow<List<OwnerApplicationEntity>>
 
@@ -207,6 +212,9 @@ interface MiscDao {
 
     @Query("UPDATE queued_notifications SET delivered = 1 WHERE userId = :userId")
     suspend fun markDelivered(userId: String)
+
+    @Query("UPDATE queued_notifications SET delivered = 1 WHERE id IN (:ids)")
+    suspend fun markDeliveredIds(ids: List<Long>)
 
     @Query("SELECT COUNT(*) FROM queued_notifications WHERE userId = :userId AND delivered = 0")
     fun observeQueuedCount(userId: String): Flow<Int>

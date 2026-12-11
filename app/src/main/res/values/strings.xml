@@ -12,7 +12,7 @@
     <string name="price_egp">EGP %1$d</string>
     <string name="format_vs">%1$d-a-side</string>
     <string name="working_hours_daily">Daily %1$s</string>
-    <string name="policy_cancel_body_court">Free cancellation up to 4 hours before the slot; after that it counts as a No-show.</string>
+    <string name="policy_cancel_body_court">Free cancellation up to 4 hours before the slot; after that it counts as a no-show.</string>
 
     <!-- Areas -->
     <string name="area_new_cairo">New Cairo</string>
@@ -38,12 +38,13 @@
     <string name="err_invalid_otp">Wrong code. Check it and try again.</string>
     <string name="err_resend_cooldown">Please wait before requesting a new code.</string>
     <string name="err_banned">Your account is suspended for repeated no-shows.</string>
-    <string name="err_no_show_too_early">You can report a No-show only 30 minutes after the slot starts.</string>
+    <string name="err_no_show_too_early">You can report a no-show only 10 minutes after the slot starts.</string>
     <string name="err_booked_slot_locked">A booked slot can\'t be closed.</string>
     <string name="err_past_slot_locked">A past slot can\'t be changed.</string>
     <string name="err_already_rated">You already rated this booking.</string>
     <string name="err_not_attended">Rating opens after the owner confirms your attendance.</string>
-    <string name="err_im_here_too_early">"I\'m here" works only within 1 hour of the slot.</string>
+    <string name="err_im_here_too_early">"I\'m here" works only from 30 minutes before the slot.</string>
+    <string name="err_owner_account">Court owner accounts only manage their court. Player features are not available.</string>
     <string name="err_invalid_state">This action isn\'t available right now.</string>
     <string name="err_validation">Please check the required fields.</string>
     <string name="err_not_found">We couldn\'t find that.</string>
@@ -68,11 +69,11 @@
     <string name="notif_attended_title">Attendance confirmed</string>
     <string name="notif_attended_body">Rate your experience at %1$s.</string>
     <string name="notif_warning_title">No-show warning</string>
-    <string name="notif_warning_body">A No-show was reported (%1$d/%2$d). At 3 reports your account is suspended.</string>
+    <string name="notif_warning_body">A no-show was reported (%1$d/%2$d). At 3 reports your account is suspended.</string>
     <string name="notif_banned_title">Account suspended</string>
-    <string name="notif_banned_body">Your account was suspended after 3 No-show reports.</string>
+    <string name="notif_banned_body">Your account was suspended after 3 no-show reports.</string>
     <string name="notif_objection_title">New objection to a report</string>
-    <string name="notif_objection_body">%1$s objected to a No-show report.</string>
+    <string name="notif_objection_body">%1$s objected to a no-show report.</string>
     <string name="notif_objection_accepted_title">Objection accepted</string>
     <string name="notif_objection_accepted_body">The report was cancelled and won\'t count against you.</string>
     <string name="notif_objection_rejected_title">Objection rejected</string>
@@ -106,9 +107,9 @@
     <string name="terms_title">Terms &amp; cancellation policy</string>
     <string name="terms_intro">We guarantee accurate slots for everyone. Please review the attendance and cancellation rules before continuing.</string>
     <string name="terms_cancel_title">Strict cancellation policy</string>
-    <string name="terms_cancel_body">Free cancellation up to 4 hours before the slot; after that it counts as a No-show</string>
+    <string name="terms_cancel_body">Free cancellation up to 4 hours before the slot; after that it counts as a no-show</string>
     <string name="terms_strikes_title">3-Strike Ban</string>
-    <string name="terms_strikes_body">3 No-shows automatically suspend the account from booking for 30 days, to keep slots reliable.</string>
+    <string name="terms_strikes_body">3 no-shows automatically suspend the account from booking for 30 days, to keep slots reliable.</string>
     <string name="terms_arrival_title">Arrive before the match</string>
     <string name="terms_arrival_body">Please be at the court at least 10 minutes before your slot to check in.</string>
     <string name="terms_accept">I agree &amp; continue</string>
@@ -126,4 +127,13 @@
     <string name="login_debug_otp_hint">Debug build: the code is %1$s</string>
     <string name="google_picker_title">Choose a Google account</string>
     <string name="google_picker_body">to continue to CourtPulse</string>
+    <string name="apply_maps_label">Google Maps link</string>
+    <string name="apply_maps_error">Paste a valid Google Maps link (e.g. https://maps.app.goo.gl/…)</string>
+    <string name="apply_phone_error">Enter a valid Egyptian mobile number (e.g. 01012345678)</string>
+    <string name="apply_price_error">Enter the hourly price as a number greater than 0</string>
+    <string name="apply_open_at">Opens at</string>
+    <string name="apply_close_at">Closes at</string>
+    <string name="apply_next_day">next day</string>
+    <string name="err_invalid_phone">Enter a valid Egyptian mobile number (010, 011, 012 or 015 + 8 digits).</string>
+    <string name="err_phone_required">Add a valid mobile number to your account first.</string>
 </resources>

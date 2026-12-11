@@ -1,5 +1,6 @@
 package com.courtpulse.app.ui.player
 
+import kotlinx.coroutines.flow.map
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.HighlightOff
 import androidx.compose.material.icons.outlined.HourglassTop
@@ -46,6 +49,8 @@ import androidx.compose.material.icons.outlined.Stadium
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.WbIncandescent
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,6 +91,11 @@ import com.courtpulse.app.domain.NoShowRepository
 import com.courtpulse.app.domain.OwnerApplication
 import com.courtpulse.app.domain.Surface
 import com.courtpulse.app.domain.User
+import com.courtpulse.app.domain.isGoogleMapsLink
+import com.courtpulse.app.domain.maxCloseHour
+import com.courtpulse.app.domain.normalizeEgyptianMobile
+import com.courtpulse.app.domain.workingHoursText
+import com.courtpulse.app.data.fake.parseWorkingHours
 import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpBottomSheet
 import com.courtpulse.app.ui.common.CpViewModel
@@ -188,15 +198,6 @@ class ProfileViewModel @Inject constructor(
     val ui: StateFlow<ProfileUi> = combine(auth.currentUser, apps.observeMine(), noShows.observeMyStrikes()) { u, a, s ->
         ProfileUi(u, a, s)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUi())
-
-    private val _saved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val saved: SharedFlow<Unit> = _saved.asSharedFlow()
-
-    fun save(name: String, phone: String) = action("save") {
-        auth.updateProfile(name.trim(), phone.trim().ifBlank { null })
-        toast(R.string.profile_saved)
-        _saved.emit(Unit)
-    }
 }
 
 @Composable
@@ -212,9 +213,6 @@ fun ProfileScreen(
 ) {
     CollectMessages(vm)
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val busy by vm.busy.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(vm) { vm.saved.collect { editing = false } }
     val user = ui.user
 
     Column(Modifier.fillMaxSize().background(CpColors.Surface).verticalScroll(rememberScrollState())) {
@@ -223,7 +221,7 @@ fun ProfileScreen(
             Modifier.padding(start = CpSpacing.page, end = CpSpacing.page, bottom = CpSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(CpSpacing.lg),
         ) {
-            // Header card: avatar + name + email + edit
+            // Header card: avatar + name + email + phone (read-only, no editing)
             CpCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -240,19 +238,18 @@ fun ProfileScreen(
                         LtrText(user?.email.orEmpty(), CpTheme.type.monoSm, CpColors.OnSurfaceVariant)
                         user?.phone?.let { LtrText(it, CpTheme.type.monoSm, CpColors.OnSurfaceVariant) }
                         Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
-                            CpBadge(stringResource(R.string.profile_badge_player), style = CpTheme.type.labelSm)
+                            if (user?.isOwner != true) CpBadge(stringResource(R.string.profile_badge_player), style = CpTheme.type.labelSm)
                             if (user?.isOwner == true) CpBadge(stringResource(R.string.profile_badge_owner), style = CpTheme.type.labelSm)
                             if (user?.isAdmin == true) CpBadge(stringResource(R.string.profile_badge_admin), style = CpTheme.type.labelSm, content = CpColors.Warning)
                         }
                     }
-                    CpIconButton(Icons.Outlined.Edit, stringResource(R.string.profile_edit), { editing = true }, tint = CpColors.Primary)
                 }
             }
 
             // CTA: register court / application status / owner area
             OwnerCta(user, ui.application, onApply, onApplicationStatus, onOwnerArea)
 
-            if (ui.strikes > 0) {
+            if (ui.strikes > 0 && user?.isOwner != true) {
                 Row(
                     Modifier.fillMaxWidth().clip(CpShapes.md).background(CpColors.Warning.copy(alpha = 0.08f))
                         .border(1.dp, CpColors.Warning.copy(alpha = 0.4f), CpShapes.md).padding(CpSpacing.md),
@@ -285,24 +282,6 @@ fun ProfileScreen(
             CpButton(
                 stringResource(R.string.action_logout), onLogout, Modifier.fillMaxWidth(), style = BtnStyle.OutlineDanger,
                 icon = Icons.AutoMirrored.Outlined.Logout,
-            )
-        }
-    }
-
-    if (editing && user != null) {
-        var name by rememberSaveable { mutableStateOf(user.name) }
-        var phone by rememberSaveable { mutableStateOf(user.phone.orEmpty()) }
-        CpBottomSheet(onDismiss = { editing = false }) {
-            Text(stringResource(R.string.profile_edit), style = CpTheme.type.headlineMd, color = CpColors.OnSurface)
-            CpTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), label = stringResource(R.string.profile_name))
-            CpTextField(
-                phone, { phone = it.filter { c -> c.isDigit() || c == '+' }.take(15) }, Modifier.fillMaxWidth(),
-                label = stringResource(R.string.profile_phone), ltr = true, mono = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            )
-            CpButton(
-                stringResource(R.string.action_save), { vm.save(name, phone) }, Modifier.fillMaxWidth(),
-                enabled = name.isNotBlank(), loading = busy == "save",
             )
         }
     }
@@ -367,10 +346,11 @@ data class ApplyForm(
     val courtName: String = "",
     val address: String = "",
     val mapsLink: String = "",
-    val phone: String = "",
     val surface: Surface = Surface.ARTIFICIAL,
     val price: String = "250",
-    val workingHours: String = "",
+    /** Slot ids: close > 24 means after midnight (16 -> 26 = 16:00 - 02:00). */
+    val openHour: Int = 16,
+    val closeHour: Int = 26,
     val light: Boolean = true,
     val shower: Boolean = false,
     val parking: Boolean = false,
@@ -381,14 +361,17 @@ data class ApplyForm(
     val priceInt: Int? get() = price.toIntOrNull()?.takeIf { it > 0 }
     val nameError get() = courtName.isBlank()
     val addressError get() = address.isBlank()
-    val phoneError get() = phone.count { it.isDigit() } < 10
+    val mapsError get() = !isGoogleMapsLink(mapsLink)
     val priceError get() = priceInt == null
     val photosError get() = photos.size !in 3..5
-    val valid get() = !nameError && !addressError && !phoneError && !priceError && !photosError
+    val valid get() = !nameError && !addressError && !mapsError && !priceError && !photosError
 }
 
 @HiltViewModel
-class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository) : CpViewModel() {
+class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository, auth: AuthRepository) : CpViewModel() {
+    /** Court phone = account phone: shown read-only, the repository takes it on submit. */
+    val accountPhone: StateFlow<String?> = auth.currentUser.map { it?.phone }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     private val _form = MutableStateFlow(ApplyForm())
     val form: StateFlow<ApplyForm> = _form.asStateFlow()
     private val _submitted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -399,14 +382,19 @@ class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository
         viewModelScope.launch {
             val a = apps.observeMine().first() ?: return@launch
             if (a.status != ApplicationStatus.REJECTED) return@launch
+            val hours = parseWorkingHours(a.workingHours) ?: (16 to 26)
             _form.value = ApplyForm(
-                a.courtName, a.address, a.mapsLink, a.phone, a.surface, a.pricePerHour.toString(), a.workingHours,
+                a.courtName, a.address, a.mapsLink, a.surface, a.pricePerHour.toString(), hours.first, hours.second,
                 a.hasLight, a.hasShower, a.hasParking, a.hasCafeteria, a.photos,
             )
         }
     }
 
     fun update(f: (ApplyForm) -> ApplyForm) = _form.update(f)
+
+    /** Changing the opening hour keeps the closing hour valid (after opening, max 24h / 06:00 next day). */
+    fun setOpen(h: Int) = _form.update { it.copy(openHour = h, closeHour = it.closeHour.coerceIn(h + 1, maxCloseHour(h))) }
+    fun setClose(h: Int) = _form.update { it.copy(closeHour = h.coerceIn(it.openHour + 1, maxCloseHour(it.openHour))) }
 
     fun addPhotos(uris: List<String>) = _form.update { it.copy(photos = (it.photos + uris).distinct().take(5)) }
     fun removePhoto(p: String) = _form.update { it.copy(photos = it.photos - p) }
@@ -422,8 +410,8 @@ class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository
         action("submit") {
             apps.submit(
                 ApplicationForm(
-                    f.courtName.trim(), f.address.trim(), f.mapsLink.trim(), f.phone.trim(), f.surface, f.priceInt!!,
-                    f.workingHours.trim(), f.light, f.shower, f.parking, f.cafeteria, f.photos,
+                    f.courtName.trim(), f.address.trim(), f.mapsLink.trim(), f.surface, f.priceInt!!,
+                    workingHoursText(f.openHour, f.closeHour), f.light, f.shower, f.parking, f.cafeteria, f.photos,
                 ),
             )
             toast(R.string.apply_submitted)
@@ -437,6 +425,7 @@ fun ApplyScreen(onBack: () -> Unit, onSubmitted: () -> Unit, vm: ApplyViewModel 
     CollectMessages(vm)
     val f by vm.form.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val accountPhone by vm.accountPhone.collectAsStateWithLifecycle()
     LaunchedEffect(vm) { vm.submitted.collect { onSubmitted() } }
 
     FullScreenBox {
@@ -458,14 +447,16 @@ fun ApplyScreen(onBack: () -> Unit, onSubmitted: () -> Unit, vm: ApplyViewModel 
                     isError = f.showErrors && f.addressError,
                 )
                 CpTextField(
-                    f.mapsLink, { v -> vm.update { it.copy(mapsLink = v.take(200)) } }, Modifier.fillMaxWidth(),
+                    f.mapsLink, { v -> vm.update { it.copy(mapsLink = v.trim().take(600)) } }, Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.apply_maps_label),
                     placeholder = stringResource(R.string.apply_maps_ph), ltr = true, mono = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), isError = f.showErrors && f.mapsError,
                 )
-                CpTextField(
-                    f.phone, { v -> vm.update { it.copy(phone = v.filter { c -> c.isDigit() || c == '+' }.take(15)) } }, Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.apply_phone), placeholder = "01X XXXX XXXX", ltr = true, mono = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), isError = f.showErrors && f.phoneError,
+                if (f.showErrors && f.mapsError) FieldError(stringResource(R.string.apply_maps_error))
+                // No phone field: the court number is the owner's account number.
+                Text(
+                    stringResource(R.string.apply_phone_note, accountPhone.orEmpty()),
+                    style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
                 )
                 SurfacePicker(f.surface) { s -> vm.update { it.copy(surface = s) } }
                 CpTextField(
@@ -473,10 +464,17 @@ fun ApplyScreen(onBack: () -> Unit, onSubmitted: () -> Unit, vm: ApplyViewModel 
                     label = stringResource(R.string.apply_price), ltr = true, mono = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = f.showErrors && f.priceError,
                 )
-                CpTextField(
-                    f.workingHours, { v -> vm.update { it.copy(workingHours = v.take(80)) } }, Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.apply_hours), placeholder = stringResource(R.string.apply_hours_ph),
-                )
+                if (f.showErrors && f.priceError) FieldError(stringResource(R.string.apply_price_error))
+                Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
+                    Text(stringResource(R.string.apply_hours), style = CpTheme.type.labelMd, color = CpColors.OnSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
+                        HourDropdown(stringResource(R.string.apply_open_at), f.openHour, (0..23).toList(), Modifier.weight(1f), vm::setOpen)
+                        HourDropdown(
+                            stringResource(R.string.apply_close_at), f.closeHour, ((f.openHour + 1)..maxCloseHour(f.openHour)).toList(),
+                            Modifier.weight(1f), vm::setClose,
+                        )
+                    }
+                }
                 AmenitiesEditor(
                     f.light, f.shower, f.parking, f.cafeteria,
                     onLight = { v -> vm.update { it.copy(light = v) } },
@@ -550,6 +548,46 @@ fun PhotosEditor(
         }
         if (BuildConfig.DEBUG && photos.size < 3) {
             CpButton(stringResource(R.string.apply_sample_photos), onSample, style = BtnStyle.Muted, size = BtnSize.Sm)
+        }
+    }
+}
+
+@Composable
+fun FieldError(text: String) {
+    Text(text, style = CpTheme.type.bodySm, color = CpColors.Error, modifier = Modifier.padding(horizontal = CpSpacing.xs))
+}
+
+/** Read-only field that opens a list of hours; ids >= 24 are after midnight and marked "next day". */
+@Composable
+fun HourDropdown(label: String, hour: Int, options: List<Int>, modifier: Modifier, onSelect: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val nextDay = stringResource(R.string.apply_next_day)
+    val text: (Int) -> String = { h -> TimeUtils.hourLabel(h) + if (h >= 24) " ($nextDay)" else "" }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
+        Text(label, style = CpTheme.type.labelMd, color = CpColors.OnSurfaceVariant)
+        Box {
+            Row(
+                Modifier.fillMaxWidth().clip(CpShapes.md).background(CpColors.SurfaceContainerHigh)
+                    .border(1.dp, if (expanded) CpColors.Primary else CpColors.Outline, CpShapes.md)
+                    .clickable(role = Role.DropdownList) { expanded = true }
+                    .padding(horizontal = CpSpacing.md, vertical = CpSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CpSpacing.xs),
+            ) {
+                LtrText(text(hour), CpTheme.type.labelLg, CpColors.OnSurface, Modifier.weight(1f))
+                Icon(Icons.Outlined.ExpandMore, null, tint = CpColors.OnSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+            DropdownMenu(expanded, { expanded = false }, Modifier.heightIn(max = 320.dp)) {
+                options.forEach { h ->
+                    DropdownMenuItem(
+                        text = { LtrText(text(h), CpTheme.type.labelLg, if (h == hour) CpColors.Primary else CpColors.OnSurface) },
+                        onClick = {
+                            expanded = false
+                            onSelect(h)
+                        },
+                    )
+                }
+            }
         }
     }
 }

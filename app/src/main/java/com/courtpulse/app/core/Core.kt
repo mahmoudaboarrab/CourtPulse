@@ -99,7 +99,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     }
 }
 
-/** App time source. Dev Tools can fast-forward it to test reminders and the 30-min no-show rule. */
+/** App time source. Dev Tools can fast-forward it to test reminders and the 10-min no-show rule. */
 interface AppClock {
     fun now(): Long
     val offset: StateFlow<Long>
@@ -123,6 +123,12 @@ enum class ErrorCode {
     NETWORK, SLOT_TAKEN, SLOT_CLOSED, SLOT_PAST, INVALID_EMAIL, INVALID_OTP, RESEND_COOLDOWN,
     BANNED, NO_SHOW_TOO_EARLY, BOOKED_SLOT_LOCKED, PAST_SLOT_LOCKED, ALREADY_RATED, NOT_ATTENDED,
     IM_HERE_TOO_EARLY, INVALID_STATE, VALIDATION, NOT_FOUND, NOT_SIGNED_IN,
+    /** A court-owner account tried a player-only action (each account has exactly one role). */
+    OWNER_ACCOUNT,
+    /** Not a valid Egyptian mobile (010/011/012/015 + 8 digits). */
+    INVALID_PHONE,
+    /** The account has no valid mobile number yet (needed e.g. to register a court). */
+    PHONE_REQUIRED,
 }
 
 class CpException(val code: ErrorCode) : Exception(code.name)

@@ -313,7 +313,7 @@ private fun CourtDetailsContent(
                             Text(stringResource(R.string.court_policy_title), style = CpTheme.type.titleMd, color = CpColors.OnSurface)
                         }
                         Text(
-                            cancellationPolicyLabel(court) + " " + stringResource(R.string.court_policy_strikes_suffix),
+                            cancellationPolicyLabel() + " " + stringResource(R.string.court_policy_strikes_suffix),
                             style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
                         )
                     }
@@ -473,7 +473,7 @@ fun SlotPickerScreen(onBack: () -> Unit, onBooked: (Long) -> Unit, vm: SlotPicke
                             Icon(Icons.Outlined.Payments, null, tint = CpColors.Primary, modifier = Modifier.size(20.dp))
                             Text(stringResource(R.string.slot_pay_cash), style = CpTheme.type.labelMd, color = CpColors.OnSurface)
                         }
-                        Text(cancellationPolicyLabel(court), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
+                        Text(cancellationPolicyLabel(), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
                     }
                 }
             }

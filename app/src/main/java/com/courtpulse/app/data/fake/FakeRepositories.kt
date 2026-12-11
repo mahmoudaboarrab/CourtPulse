@@ -32,6 +32,9 @@ import com.courtpulse.app.domain.AdminRepository
 import com.courtpulse.app.domain.ApplicationForm
 import com.courtpulse.app.domain.ApplicationRepository
 import com.courtpulse.app.domain.ApplicationStatus
+import com.courtpulse.app.domain.isGoogleMapsLink
+import com.courtpulse.app.domain.maxCloseHour
+import com.courtpulse.app.domain.normalizeEgyptianMobile
 import com.courtpulse.app.domain.Area
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.Booking
@@ -75,6 +78,9 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
+import com.courtpulse.app.domain.NoShowReport
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private fun List<BookingFull>.mapDomain() = map { it.toDomain() }
 private fun List<CourtEntity>.mapCourts() = map { it.toDomain() }
@@ -138,11 +144,15 @@ class FakeAuthRepository @Inject constructor(
         return user.toDomain()
     }
 
-    override suspend fun updateProfile(name: String, phone: String?) {
+    override suspend fun updatePhone(phone: String) {
         val u = session.requireUser()
-        if (name.isBlank()) err(ErrorCode.VALIDATION)
+        val normalized = normalizeEgyptianMobile(phone) ?: err(ErrorCode.INVALID_PHONE)
         network.call()
-        db.users().update(u.copy(name = name.trim(), phone = phone?.trim()?.ifBlank { null }))
+        db.withTransaction {
+            db.users().update(u.copy(phone = normalized))
+            // Sync: the court phone always mirrors the owner's account phone.
+            db.courts().firstOwnedBy(u.id)?.let { c -> if (c.phone != normalized) db.courts().update(c.copy(phone = normalized)) }
+        }
     }
 
     override suspend fun logout() { store.setUser(null) }
@@ -217,7 +227,7 @@ class FakeCourtRepository @Inject constructor(
     }
 
     override suspend fun toggleFavorite(courtId: Long) {
-        val uid = session.requireUserId()
+        val uid = session.requirePlayer().id
         if (db.courts().removeFavorite(uid, courtId) == 0) {
             db.courts().addFavorite(FavoriteEntity(uid, courtId, clock.now()))
         }
@@ -244,11 +254,12 @@ class FakeBookingRepository @Inject constructor(
 ) : BookingRepository {
 
     override suspend fun book(courtId: Long, date: LocalDate, slotId: Int): Booking {
-        val user = session.requireUser()
+        val user = session.requirePlayer()
         if (user.toDomain().isBanned(clock.now())) err(ErrorCode.BANNED)
         network.call()
         val court = db.courts().get(courtId)?.toDomain() ?: err(ErrorCode.NOT_FOUND)
         if (slotId !in court.slotIds) err(ErrorCode.VALIDATION)
+        if (date.isAfter(TimeUtils.today(clock.now()).plusDays(TimeUtils.BOOKING_DAYS_AHEAD - 1L))) err(ErrorCode.VALIDATION)
         val startAt = TimeUtils.slotStart(date, slotId)
         if (startAt <= clock.now()) err(ErrorCode.SLOT_PAST)
         if (db.courts().isClosed(courtId, date.toString(), slotId) > 0) err(ErrorCode.SLOT_CLOSED)
@@ -272,7 +283,7 @@ class FakeBookingRepository @Inject constructor(
     override fun observeBooking(bookingId: Long): Flow<Booking?> = db.bookings().observeFull(bookingId).map { it?.toDomain() }
 
     override suspend fun cancel(bookingId: Long): CancelOutcome {
-        val uid = session.requireUserId()
+        val uid = session.requirePlayer().id
         val b = db.bookings().get(bookingId) ?: err(ErrorCode.NOT_FOUND)
         if (b.playerId != uid || b.status != BookingStatus.CONFIRMED.name) err(ErrorCode.INVALID_STATE)
         network.call()
@@ -301,11 +312,13 @@ class FakeBookingRepository @Inject constructor(
     }
 
     override suspend fun imHere(bookingId: Long) {
-        val uid = session.requireUserId()
+        val uid = session.requirePlayer().id
         val b = db.bookings().get(bookingId) ?: err(ErrorCode.NOT_FOUND)
         if (b.playerId != uid || b.status != BookingStatus.CONFIRMED.name) err(ErrorCode.INVALID_STATE)
         val now = clock.now()
         if (now < b.startAt - IM_HERE_WINDOW_MS) err(ErrorCode.IM_HERE_TOO_EARLY)
+        if (now >= b.startAt + TimeUtils.HOUR_MS) err(ErrorCode.INVALID_STATE)
+        if (b.arrivedAt != null) return // already announced -> don't spam the owner
         network.call()
         db.bookings().update(b.copy(arrivedAt = now))
         db.noShows().log(EventLogEntity(userId = uid, bookingId = b.id, type = "ARRIVED", details = null, at = now))
@@ -321,7 +334,7 @@ class FakeBookingRepository @Inject constructor(
     }
 
     companion object {
-        const val LATE_CANCEL_NOTE = "late_cancellation"
+        const val LATE_CANCEL_NOTE = NoShowReport.LATE_CANCEL_NOTE
         /** "أنا موجود" is enabled from 30 minutes before the slot. */
         const val IM_HERE_WINDOW_MS = 30 * TimeUtils.MINUTE_MS
     }
@@ -356,11 +369,6 @@ class FakeOwnerRepository @Inject constructor(
             noShow = list.count { it.status == BookingStatus.NO_SHOW },
             pendingObjections = pending,
         )
-    }
-
-    override suspend fun findByCode(courtId: Long, code: String): Booking? {
-        network.call()
-        return db.bookings().findByCode(courtId, code.trim())?.toDomain()
     }
 
     private suspend fun requireOwnerOf(courtId: Long): CourtEntity {
@@ -417,16 +425,14 @@ class FakeOwnerRepository @Inject constructor(
         }
     }
 
-    override suspend fun setWorkingHours(courtId: Long, openHour: Int, closeHour: Int) {
-        val c = requireOwnerOf(courtId)
-        if (openHour !in 0..23 || closeHour <= openHour || closeHour > openHour + 24 || closeHour > 30) err(ErrorCode.VALIDATION)
-        network.call()
-        db.courts().update(c.copy(openHour = openHour, closeHour = closeHour, workingHoursText = null))
-    }
-
     override suspend fun updateCourt(courtId: Long, edit: CourtEdit) {
         val c = requireOwnerOf(courtId)
-        if (edit.name.isBlank() || edit.pricePerHour <= 0) err(ErrorCode.VALIDATION)
+        // Working hours are edited only here. Phone: never from this screen (it mirrors the account phone).
+        if (edit.name.isBlank() || edit.pricePerHour <= 0 || !isGoogleMapsLink(edit.mapsLink) ||
+            edit.openHour !in 0..23 || edit.closeHour <= edit.openHour || edit.closeHour > maxCloseHour(edit.openHour)
+        ) {
+            err(ErrorCode.VALIDATION)
+        }
         network.call()
         val ll = parseLatLng(edit.mapsLink)
         db.courts().update(
@@ -434,10 +440,9 @@ class FakeOwnerRepository @Inject constructor(
                 name = edit.name.trim(),
                 nameEn = if (edit.name.trim() == c.name) c.nameEn else edit.name.trim(),
                 lat = ll?.first ?: c.lat, lng = ll?.second ?: c.lng,
-                phone = edit.phone.trim(), surface = edit.surface.name, pricePerHour = edit.pricePerHour,
+                surface = edit.surface.name, pricePerHour = edit.pricePerHour,
                 hasLight = edit.hasLight, hasShower = edit.hasShower, hasParking = edit.hasParking, hasCafeteria = edit.hasCafeteria,
-                workingHoursText = edit.workingHoursText.trim().ifBlank { null },
-                cancellationPolicy = edit.cancellationPolicy.trim().ifBlank { null },
+                openHour = edit.openHour, closeHour = edit.closeHour, workingHoursText = null,
                 photos = edit.photos.ifEmpty { c.photos.split('|') }.joinPhotos(),
             ),
         )
@@ -464,7 +469,7 @@ class FakeNoShowRepository @Inject constructor(
         val court = db.courts().get(b.courtId) ?: err(ErrorCode.NOT_FOUND)
         if (court.ownerId != uid || b.status != BookingStatus.CONFIRMED.name) err(ErrorCode.INVALID_STATE)
         val now = clock.now()
-        if (now < b.startAt + TimeUtils.NO_SHOW_AFTER_MS) err(ErrorCode.NO_SHOW_TOO_EARLY)
+        if (!TimeUtils.canReportNoShowAt(b.startAt, now)) err(ErrorCode.NO_SHOW_TOO_EARLY)
         network.call()
         db.withTransaction {
             db.bookings().update(b.copy(status = BookingStatus.NO_SHOW.name))
@@ -481,9 +486,11 @@ class FakeNoShowRepository @Inject constructor(
     }
 
     override suspend fun submitObjection(bookingId: Long, note: String?) {
-        val uid = session.requireUserId()
+        val uid = session.requirePlayer().id
         val r = db.noShows().forBooking(bookingId) ?: err(ErrorCode.NOT_FOUND)
-        if (r.playerId != uid || r.status != ReportStatus.ACTIVE.name) err(ErrorCode.INVALID_STATE)
+        if (r.playerId != uid || r.status != ReportStatus.ACTIVE.name || r.note == NoShowReport.LATE_CANCEL_NOTE) {
+            err(ErrorCode.INVALID_STATE)
+        }
         network.call()
         val now = clock.now()
         db.noShows().update(r.copy(status = ReportStatus.OBJECTION_PENDING.name, objectionNote = note?.trim()?.ifBlank { null }, objectionAt = now))
@@ -548,7 +555,7 @@ class FakeRatingRepository @Inject constructor(
     private val network: FakeNetwork,
 ) : RatingRepository {
     override suspend fun rate(bookingId: Long, stars: Int, comment: String?) {
-        val uid = session.requireUserId()
+        val uid = session.requirePlayer().id
         val b = db.bookings().get(bookingId) ?: err(ErrorCode.NOT_FOUND)
         if (b.playerId != uid) err(ErrorCode.INVALID_STATE)
         if (b.status != BookingStatus.ATTENDED.name) err(ErrorCode.NOT_ATTENDED)
@@ -589,6 +596,7 @@ class FakeAdminRepository @Inject constructor(
     override suspend fun approve(applicationId: Long) {
         val a = db.misc().getApplication(applicationId) ?: err(ErrorCode.NOT_FOUND)
         if (a.status != ApplicationStatus.PENDING.name) return
+        if (db.users().get(a.userId)?.isOwner == true) err(ErrorCode.INVALID_STATE) // one court per owner account
         network.call()
         val now = clock.now()
         val ll = parseLatLng(a.mapsLink) ?: (30.0444 to 31.2357)
@@ -597,16 +605,24 @@ class FakeAdminRepository @Inject constructor(
             val courtId = db.courts().insert(
                 CourtEntity(
                     ownerId = a.userId, name = a.courtName, nameEn = a.courtName, area = Area.guess(a.address).name,
-                    address = a.address, addressEn = a.address, lat = ll.first, lng = ll.second, phone = a.phone,
+                    address = a.address, addressEn = a.address, lat = ll.first, lng = ll.second,
+                    // Court phone = the owner account phone at approval time (kept in sync by updatePhone).
+                    phone = db.users().get(a.userId)?.phone?.let(::normalizeEgyptianMobile) ?: a.phone,
                     surface = a.surface, format = 5, pricePerHour = a.pricePerHour,
                     openHour = hours.first, closeHour = hours.second,
                     hasLight = a.hasLight, hasShower = a.hasShower, hasParking = a.hasParking, hasCafeteria = a.hasCafeteria,
                     photos = a.photos.ifBlank { "court_6_1|court_6_2|court_6_3" },
-                    ratingSum = 0, ratingCount = 0, cancellationPolicy = null, workingHoursText = a.workingHours.ifBlank { null },
+                    ratingSum = 0, ratingCount = 0, workingHoursText = a.workingHours.ifBlank { null },
                 ),
             )
             db.misc().updateApplication(a.copy(status = ApplicationStatus.APPROVED.name, decidedAt = now, courtId = courtId))
-            db.users().get(a.userId)?.let { db.users().update(it.copy(isOwner = true)) }
+            // Role switch: the account stops being a player. Its upcoming player bookings are cancelled
+            // for free (slots released) and any player ban no longer applies.
+            db.bookings().activeUpcomingForPlayer(a.userId, now).forEach { b ->
+                db.bookings().update(b.copy(status = BookingStatus.CANCELLED.name, activeLock = null, cancelledAt = now))
+                db.noShows().log(EventLogEntity(userId = a.userId, bookingId = b.id, type = "CANCELLED", details = "ROLE_CHANGED_TO_OWNER", at = now))
+            }
+            db.users().get(a.userId)?.let { db.users().update(it.copy(isOwner = true, bannedUntil = null)) }
             db.noShows().log(EventLogEntity(userId = a.userId, bookingId = null, type = "APPLICATION_APPROVED", details = "$courtId", at = now))
         }
         notifications.notifyUser(a.userId, texts.get(R.string.notif_app_approved_title), texts.get(R.string.notif_app_approved_body), Notifier.CH_OWNER)
@@ -654,15 +670,21 @@ class FakeApplicationRepository @Inject constructor(
     @AppScope private val scope: CoroutineScope,
 ) : ApplicationRepository {
     override suspend fun submit(form: ApplicationForm): OwnerApplication {
-        val user = session.requireUser()
-        if (form.courtName.isBlank() || form.address.isBlank() || form.phone.isBlank() || form.pricePerHour <= 0) {
+        val user = session.requirePlayer()
+        // A pending request must be answered first, otherwise approving both would create two courts.
+        if (db.misc().latestApplication(user.id)?.status == ApplicationStatus.PENDING.name) err(ErrorCode.INVALID_STATE)
+        // The court phone is the applicant's account phone: it must exist and be a valid Egyptian mobile.
+        val phone = user.phone?.let(::normalizeEgyptianMobile) ?: err(ErrorCode.PHONE_REQUIRED)
+        if (form.courtName.isBlank() || form.address.isBlank() ||
+            !isGoogleMapsLink(form.mapsLink) || form.pricePerHour <= 0 || parseWorkingHours(form.workingHours) == null
+        ) {
             err(ErrorCode.VALIDATION)
         }
         network.call()
         val now = clock.now()
         val entity = OwnerApplicationEntity(
             userId = user.id, courtName = form.courtName.trim(), address = form.address.trim(), mapsLink = form.mapsLink.trim(),
-            phone = form.phone.trim(), surface = form.surface.name, pricePerHour = form.pricePerHour,
+            phone = phone, surface = form.surface.name, pricePerHour = form.pricePerHour,
             workingHours = form.workingHours.trim(), hasLight = form.hasLight, hasShower = form.hasShower,
             hasParking = form.hasParking, hasCafeteria = form.hasCafeteria, photos = form.photos.joinPhotos(),
             status = ApplicationStatus.PENDING.name, rejectReason = null, createdAt = now, decidedAt = null, courtId = null,
@@ -708,10 +730,13 @@ class FakeNotificationRepository @Inject constructor(
         }
     }
 
-    override suspend fun flushQueued(userId: String) {
+    private val flushMutex = Mutex()
+
+    /** Serialized: sign-in and AppViewModel both flush on user change; without the lock both read the same rows. */
+    override suspend fun flushQueued(userId: String) = flushMutex.withLock {
         val pending = db.misc().undelivered(userId)
-        if (pending.isEmpty()) return
-        db.misc().markDelivered(userId)
+        if (pending.isEmpty()) return@withLock
+        db.misc().markDeliveredIds(pending.map { it.id })
         pending.forEach { notifier.show(it.title, it.body, it.channel) }
     }
 

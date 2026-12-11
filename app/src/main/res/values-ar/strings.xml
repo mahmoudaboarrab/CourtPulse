@@ -12,7 +12,7 @@
     <string name="price_egp">%1$d ج.م</string>
     <string name="format_vs">%1$d ضد %1$d</string>
     <string name="working_hours_daily">يومياً %1$s</string>
-    <string name="policy_cancel_body_court">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب No-show.</string>
+    <string name="policy_cancel_body_court">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب عدم حضور.</string>
 
     <!-- Areas -->
     <string name="area_new_cairo">القاهرة الجديدة</string>
@@ -38,12 +38,13 @@
     <string name="err_invalid_otp">الكود غلط، راجعه وحاول تاني.</string>
     <string name="err_resend_cooldown">استنى شوية قبل ما تطلب كود جديد.</string>
     <string name="err_banned">حسابك موقوف بسبب تكرار عدم الحضور.</string>
-    <string name="err_no_show_too_early">تقدر تبلغ No-show بعد 30 دقيقة من بداية الميعاد بس.</string>
+    <string name="err_no_show_too_early">تقدر تبلّغ بعدم الحضور بعد 10 دقايق من بداية الميعاد بس.</string>
     <string name="err_booked_slot_locked">مينفعش تقفل ساعة محجوزة.</string>
     <string name="err_past_slot_locked">مينفعش تعدل ساعة عدت.</string>
     <string name="err_already_rated">انت قيمت الحجز ده قبل كده.</string>
     <string name="err_not_attended">التقييم متاح بعد ما صاحب الملعب يأكد حضورك.</string>
-    <string name="err_im_here_too_early">زرار «أنا موجود» بيشتغل قبل الميعاد بساعة بس.</string>
+    <string name="err_im_here_too_early">زرار «أنا موجود» بيشتغل من قبل الميعاد بنص ساعة بس.</string>
+    <string name="err_owner_account">حساب صاحب الملعب بيدير ملعبه بس، ومينفعش يستخدم خصائص اللاعب.</string>
     <string name="err_invalid_state">الإجراء ده مش متاح دلوقتي.</string>
     <string name="err_validation">راجع البيانات المطلوبة.</string>
     <string name="err_not_found">مش لاقيين اللي بتدور عليه.</string>
@@ -68,7 +69,7 @@
     <string name="notif_attended_title">تم تأكيد حضورك</string>
     <string name="notif_attended_body">قيّم تجربتك في %1$s.</string>
     <string name="notif_warning_title">تحذير عدم حضور</string>
-    <string name="notif_warning_body">اتسجل عليك No-show (%1$d/%2$d). عند 3 بلاغات الحساب هيتوقف.</string>
+    <string name="notif_warning_body">اتسجّل عليك بلاغ عدم حضور (%1$d/%2$d). عند 3 بلاغات الحساب هيتوقف.</string>
     <string name="notif_banned_title">تم إيقاف حسابك</string>
     <string name="notif_banned_body">حسابك اتوقف بسبب 3 بلاغات عدم حضور.</string>
     <string name="notif_objection_title">اعتراض جديد على بلاغ</string>
@@ -106,9 +107,9 @@
     <string name="terms_title">الشروط وسياسة الإلغاء</string>
     <string name="terms_intro">نلتزم بضمان مواعيد دقيقة للجميع. يرجى مراجعة قواعد الحضور والإلغاء قبل المتابعة.</string>
     <string name="terms_cancel_title">سياسة الإلغاء الصارمة</string>
-    <string name="terms_cancel_body">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب No-show</string>
+    <string name="terms_cancel_body">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب عدم حضور</string>
     <string name="terms_strikes_title">قاعدة الـ 3 مخالفات (3-Strike Ban)</string>
-    <string name="terms_strikes_body">تسجيل 3 حالات No-show يؤدي إلى حظر الحساب تلقائياً من الحجز لمدة 30 يوماً لضمان جدية المواعيد.</string>
+    <string name="terms_strikes_body">تسجيل 3 حالات عدم حضور يؤدي إلى حظر الحساب تلقائياً من الحجز لمدة 30 يوماً لضمان جدية المواعيد.</string>
     <string name="terms_arrival_title">الحضور قبل المباراة</string>
     <string name="terms_arrival_body">يرجى التواجد بالملعب قبل موعد الحجز بـ 10 دقائق على الأقل لتسجيل الدخول.</string>
     <string name="terms_accept">أوافق وأكمل</string>
@@ -126,4 +127,13 @@
     <string name="login_debug_otp_hint">وضع التجربة: الكود هو %1$s</string>
     <string name="google_picker_title">اختار حساب Google</string>
     <string name="google_picker_body">للمتابعة إلى CourtPulse</string>
+    <string name="apply_maps_label">لينك جوجل ماب</string>
+    <string name="apply_maps_error">حط لينك جوجل ماب صحيح (زي https://maps.app.goo.gl/…)</string>
+    <string name="apply_phone_error">اكتب رقم موبايل مصري صحيح (زي 01012345678)</string>
+    <string name="apply_price_error">اكتب سعر الساعة بالأرقام وأكبر من 0</string>
+    <string name="apply_open_at">بيفتح الساعة</string>
+    <string name="apply_close_at">بيقفل الساعة</string>
+    <string name="apply_next_day">تاني يوم</string>
+    <string name="err_invalid_phone">اكتب رقم موبايل مصري صحيح (010 أو 011 أو 012 أو 015 + 8 أرقام).</string>
+    <string name="err_phone_required">لازم تضيف رقم موبايل صحيح لحسابك الأول.</string>
 </resources>

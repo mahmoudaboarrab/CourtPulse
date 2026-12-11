@@ -31,7 +31,7 @@ data class AppState(
     val now: Long,
     val seeded: Boolean,
 ) {
-    val banned: Boolean get() = user?.isBanned(now) == true
+    val banned: Boolean get() = user != null && !user.isOwner && user.isBanned(now)
 }
 
 @HiltViewModel

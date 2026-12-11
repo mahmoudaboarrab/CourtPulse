@@ -1,5 +1,7 @@
 package com.courtpulse.app.ui
 
+import com.courtpulse.app.domain.normalizeEgyptianMobile
+import com.courtpulse.app.ui.auth.PhoneRequiredScreen
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -155,8 +157,11 @@ fun AppRoot(vm: AppViewModel, state: AppState?) {
             when {
                 state == null || !state.seeded -> BootScreen()
                 user == null -> key("auth") { AuthNav(vm, state) }
+                // Blocking step before anything else: new sign-ups and old accounts without a valid mobile.
+                user.phone?.let(::normalizeEgyptianMobile) == null -> key("phone", user.id) { PhoneRequiredScreen(onLogout = vm::logout) }
                 state.banned -> key("banned", user.id) { BannedNav(vm) }
-                else -> key("main", user.id) { MainNav(vm, user.isOwner) }
+                // Keyed on the role too: when an application is approved the whole graph switches to the owner one.
+                else -> key("main", user.id, user.isOwner) { MainNav(vm, user.isOwner) }
             }
             NoticeBanner(vm)
             SnackbarHost(
@@ -248,76 +253,81 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             NavHost(
-                nav, startDestination = HomeRoute,
+                nav, startDestination = if (isOwner) OwnerRoute else HomeRoute,
                 enterTransition = { fadeIn(tween(150)) }, exitTransition = { fadeOut(tween(150)) },
             ) {
-                composable<HomeRoute> {
-                    HomeScreen(onCourt = { nav.navigate(CourtRoute(it)) }, onBook = { nav.navigate(SlotPickerRoute(it)) })
-                }
-                composable<MyBookingsRoute> {
-                    MyBookingsScreen(
-                        onRate = { nav.navigate(RateRoute(it)) },
-                        onObjection = { nav.navigate(ObjectionRoute(it)) },
-                        onCourt = { nav.navigate(CourtRoute(it)) },
-                        onExplore = { goTab(HomeRoute) },
-                    )
-                }
-                composable<FavoritesRoute> {
-                    FavoritesScreen(
-                        onCourt = { nav.navigate(CourtRoute(it)) },
-                        onBook = { nav.navigate(SlotPickerRoute(it)) },
-                        onExplore = { goTab(HomeRoute) },
-                    )
+                // One role per account: each graph only contains the screens of its role.
+                if (!isOwner) {
+                    composable<HomeRoute> {
+                        HomeScreen(onCourt = { nav.navigate(CourtRoute(it)) }, onBook = { nav.navigate(SlotPickerRoute(it)) })
+                    }
+                    composable<MyBookingsRoute> {
+                        MyBookingsScreen(
+                            onRate = { nav.navigate(RateRoute(it)) },
+                            onObjection = { nav.navigate(ObjectionRoute(it)) },
+                            onCourt = { nav.navigate(CourtRoute(it)) },
+                            onExplore = { goTab(HomeRoute) },
+                        )
+                    }
+                    composable<FavoritesRoute> {
+                        FavoritesScreen(
+                            onCourt = { nav.navigate(CourtRoute(it)) },
+                            onBook = { nav.navigate(SlotPickerRoute(it)) },
+                            onExplore = { goTab(HomeRoute) },
+                        )
+                    }
+                    composable<CourtRoute> { CourtDetailsScreen(onBack = back, onBook = { c, d, s -> nav.navigate(SlotPickerRoute(c, d, s)) }) }
+                    composable<SlotPickerRoute> {
+                        SlotPickerScreen(
+                            onBack = back,
+                            onBooked = { id -> nav.navigate(BookingSuccessRoute(id)) { popUpTo<SlotPickerRoute> { inclusive = true } } },
+                        )
+                    }
+                    composable<BookingSuccessRoute> { BookingSuccessScreen(onClose = back, onMyBookings = { goTab(MyBookingsRoute) }) }
+                    composable<RateRoute> { RateScreen(onBack = back) }
+                    composable<ObjectionRoute> { ObjectionScreen(onBack = back) }
+                    composable<ApplyRoute> {
+                        ApplyScreen(
+                            onBack = back,
+                            onSubmitted = { nav.navigate(ApplicationStatusRoute) { popUpTo<ApplyRoute> { inclusive = true } } },
+                        )
+                    }
+                    composable<ApplicationStatusRoute> {
+                        ApplicationStatusScreen(
+                            onBack = back,
+                            onEdit = { nav.navigate(ApplyRoute) { popUpTo<ApplicationStatusRoute> { inclusive = true } } },
+                            // Approval flips the role and AppRoot swaps to the owner graph by itself.
+                            onOpenOwner = back,
+                        )
+                    }
+                } else {
+                    composable<OwnerRoute> {
+                        OwnerDashboardScreen(
+                            onBookings = { nav.navigate(OwnerBookingsRoute) },
+                            onSlots = { nav.navigate(ManageSlotsRoute) },
+                            onEditCourt = { nav.navigate(EditCourtRoute) },
+                            onObjection = { nav.navigate(OwnerObjectionRoute(it)) },
+                        )
+                    }
+                    composable<OwnerBookingsRoute> {
+                        OwnerBookingsScreen(onBack = back, onObjection = { nav.navigate(OwnerObjectionRoute(it)) })
+                    }
+                    composable<ManageSlotsRoute> { ManageSlotsScreen(onBack = back) }
+                    composable<EditCourtRoute> { EditCourtScreen(onBack = back) }
+                    composable<OwnerObjectionRoute> { OwnerObjectionScreen(onBack = back) }
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(
                         onToggleLanguage = vm::toggleLanguage,
                         onLogout = vm::logout,
-                        onApply = { nav.navigate(ApplyRoute) },
-                        onApplicationStatus = { nav.navigate(ApplicationStatusRoute) },
-                        onOwnerArea = { goTab(OwnerRoute) },
+                        onApply = { if (!isOwner) nav.navigate(ApplyRoute) },
+                        onApplicationStatus = { if (!isOwner) nav.navigate(ApplicationStatusRoute) },
+                        onOwnerArea = { if (isOwner) goTab(OwnerRoute) },
                         onTerms = { nav.navigate(TermsRoute) },
                         onDevTools = { nav.navigate(DevToolsRoute) },
                     )
                 }
-                composable<CourtRoute> { CourtDetailsScreen(onBack = back, onBook = { c, d, s -> nav.navigate(SlotPickerRoute(c, d, s)) }) }
-                composable<SlotPickerRoute> {
-                    SlotPickerScreen(
-                        onBack = back,
-                        onBooked = { id -> nav.navigate(BookingSuccessRoute(id)) { popUpTo<SlotPickerRoute> { inclusive = true } } },
-                    )
-                }
-                composable<BookingSuccessRoute> { BookingSuccessScreen(onClose = back, onMyBookings = { goTab(MyBookingsRoute) }) }
-                composable<RateRoute> { RateScreen(onBack = back) }
-                composable<ObjectionRoute> { ObjectionScreen(onBack = back) }
                 composable<TermsRoute> { TermsScreen(onBack = back, onAccept = back) }
-                composable<ApplyRoute> {
-                    ApplyScreen(
-                        onBack = back,
-                        onSubmitted = { nav.navigate(ApplicationStatusRoute) { popUpTo<ApplyRoute> { inclusive = true } } },
-                    )
-                }
-                composable<ApplicationStatusRoute> {
-                    ApplicationStatusScreen(
-                        onBack = back,
-                        onEdit = { nav.navigate(ApplyRoute) { popUpTo<ApplicationStatusRoute> { inclusive = true } } },
-                        onOpenOwner = { goTab(OwnerRoute) },
-                    )
-                }
-                composable<OwnerRoute> {
-                    OwnerDashboardScreen(
-                        onBookings = { nav.navigate(OwnerBookingsRoute) },
-                        onSlots = { nav.navigate(ManageSlotsRoute) },
-                        onEditCourt = { nav.navigate(EditCourtRoute) },
-                        onObjection = { nav.navigate(OwnerObjectionRoute(it)) },
-                    )
-                }
-                composable<OwnerBookingsRoute> {
-                    OwnerBookingsScreen(onBack = back, onObjection = { nav.navigate(OwnerObjectionRoute(it)) })
-                }
-                composable<ManageSlotsRoute> { ManageSlotsScreen(onBack = back) }
-                composable<EditCourtRoute> { EditCourtScreen(onBack = back) }
-                composable<OwnerObjectionRoute> { OwnerObjectionScreen(onBack = back) }
                 composable<DevToolsRoute> { DevToolsScreen(onBack = back) }
             }
         }
@@ -327,19 +337,25 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
     }
 }
 
-private fun buildTabs(isOwner: Boolean): List<Tab> = buildList {
-    add(Tab(HomeRoute, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home, listOf(HomeRoute::class)))
-    add(Tab(MyBookingsRoute, R.string.tab_bookings, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth, listOf(MyBookingsRoute::class)))
-    if (isOwner) {
-        add(
+/** Owner: "My court" + Profile only. Player: Home, Bookings, Favorites, Profile. */
+private fun buildTabs(isOwner: Boolean): List<Tab> {
+    val profile = Tab(ProfileRoute, R.string.tab_profile, Icons.Outlined.Person, Icons.Filled.Person, listOf(ProfileRoute::class))
+    return if (isOwner) {
+        listOf(
             Tab(
                 OwnerRoute, R.string.tab_owner, Icons.Outlined.Stadium, Icons.Filled.Stadium,
                 listOf(OwnerRoute::class, OwnerBookingsRoute::class, ManageSlotsRoute::class),
             ),
+            profile,
+        )
+    } else {
+        listOf(
+            Tab(HomeRoute, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home, listOf(HomeRoute::class)),
+            Tab(MyBookingsRoute, R.string.tab_bookings, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth, listOf(MyBookingsRoute::class)),
+            Tab(FavoritesRoute, R.string.tab_favorites, Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite, listOf(FavoritesRoute::class)),
+            profile,
         )
     }
-    add(Tab(FavoritesRoute, R.string.tab_favorites, Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite, listOf(FavoritesRoute::class)))
-    add(Tab(ProfileRoute, R.string.tab_profile, Icons.Outlined.Person, Icons.Filled.Person, listOf(ProfileRoute::class)))
 }
 
 private fun NavHostController.navigateTab(route: Any) {

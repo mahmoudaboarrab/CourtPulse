@@ -71,7 +71,6 @@ data class Court(
     val photos: List<String>,
     val ratingSum: Int,
     val ratingCount: Int,
-    val cancellationPolicy: String?,
     val workingHoursText: String?,
 ) {
     val rating: Double get() = if (ratingCount == 0) 0.0 else ratingSum.toDouble() / ratingCount
@@ -96,7 +95,14 @@ data class NoShowReport(
     val objectionNote: String?,
     val objectionAt: Long?,
     val repliedAt: Long?,
-)
+) {
+    /** Strike created by the player's own late cancellation (not an owner report) -> no objection. */
+    val isLateCancellation: Boolean get() = note == LATE_CANCEL_NOTE
+
+    companion object {
+        const val LATE_CANCEL_NOTE = "late_cancellation"
+    }
+}
 
 data class Booking(
     val id: Long,
@@ -118,7 +124,9 @@ data class Booking(
     val timeRange: String get() = TimeUtils.slotRange(slotId)
     fun isUpcoming(now: Long) = status == BookingStatus.CONFIRMED && endAt > now
     fun canCancelFree(now: Long) = startAt - now >= TimeUtils.FREE_CANCEL_WINDOW_MS
-    fun canReportNoShow(now: Long) = status == BookingStatus.CONFIRMED && now >= startAt + TimeUtils.NO_SHOW_AFTER_MS
+    fun canReportNoShow(now: Long) = status == BookingStatus.CONFIRMED && TimeUtils.canReportNoShowAt(startAt, now)
+    /** When the owner may report this booking as a no-show (10 min after the start). */
+    val noShowReportOpensAt: Long get() = TimeUtils.noShowReportOpensAt(startAt)
     fun canRate() = status == BookingStatus.ATTENDED && rating == null
 }
 
@@ -166,11 +174,11 @@ data class OwnerApplication(
     val requestNumber: String get() = "#REQ-" + (4091 + id)
 }
 
+/** The court phone is not part of the form: the repository takes the applicant's account phone. */
 data class ApplicationForm(
     val courtName: String,
     val address: String,
     val mapsLink: String,
-    val phone: String,
     val surface: Surface,
     val pricePerHour: Int,
     val workingHours: String,
@@ -181,18 +189,19 @@ data class ApplicationForm(
     val photos: List<String>,
 )
 
+/** No phone (always the owner's account phone) and no cancellation policy (app-wide default). */
 data class CourtEdit(
     val name: String,
     val mapsLink: String,
-    val phone: String,
     val surface: Surface,
     val pricePerHour: Int,
     val hasLight: Boolean,
     val hasShower: Boolean,
     val hasParking: Boolean,
     val hasCafeteria: Boolean,
-    val workingHoursText: String,
-    val cancellationPolicy: String,
+    /** Slot ids: close > 24 means after midnight (16 -> 26 = 16:00 - 02:00). */
+    val openHour: Int,
+    val closeHour: Int,
     val photos: List<String>,
 )
 
@@ -207,3 +216,40 @@ fun parseLatLng(text: String): Pair<Double, Double>? {
     val m = Regex("(-?\\d{1,2}\\.\\d+)\\s*,\\s*(-?\\d{1,3}\\.\\d+)").find(text) ?: return null
     return m.groupValues[1].toDouble() to m.groupValues[2].toDouble()
 }
+
+// ───────────────────────────── Form validation ─────────────────────────────
+
+private val GOOGLE_MAPS_LINK = Regex(
+    "^(?:https?://)?(?:" +
+        "(?:www\\.)?google\\.(?:com|com\\.eg|eg)/maps[/?]\\S+" +
+        "|maps\\.google\\.(?:com|com\\.eg|eg)/\\S+" +
+        "|maps\\.app\\.goo\\.gl/\\S+" +
+        "|goo\\.gl/maps/\\S+" +
+        ")$",
+    RegexOption.IGNORE_CASE,
+)
+
+/** True only for Google Maps links: google.com/maps/…, maps.google.com/?q=…, maps.app.goo.gl/…, goo.gl/maps/… */
+fun isGoogleMapsLink(text: String): Boolean = GOOGLE_MAPS_LINK.matches(text.trim())
+
+private val EGYPT_MOBILE = Regex("^(?:\\+20|0020|20)?0?(1[0125]\\d{8})$")
+
+/**
+ * Egyptian mobile number (010 Vodafone, 011 Etisalat, 012 Orange, 015 WE) in canonical "01XXXXXXXXX" form.
+ * Accepts +20 / 0020 / 20 prefixes, spaces and dashes. Null when it isn't a valid Egyptian mobile.
+ */
+fun normalizeEgyptianMobile(text: String): String? {
+    val compact = text.trim().replace(Regex("[\\s-]"), "")
+    val m = EGYPT_MOBILE.find(compact) ?: return null
+    return "0" + m.groupValues[1]
+}
+
+/** Latest closing slot id for an opening hour: at most 24h and no later than 06:00 the next day. */
+fun maxCloseHour(openHour: Int): Int = minOf(openHour + 24, 30)
+
+/** "16:00 - 02:00" – the canonical text the application stores (understood by parseWorkingHours). */
+fun workingHoursText(openHour: Int, closeHour: Int): String =
+    TimeUtils.hourLabel(openHour) + " - " + TimeUtils.hourLabel(closeHour)
+
+/** Live owner search: any part of the 6-digit code matches ("45" matches 104512). An empty query matches nothing. */
+fun matchesBookingCode(code: String, query: String): Boolean = query.isNotEmpty() && code.contains(query)

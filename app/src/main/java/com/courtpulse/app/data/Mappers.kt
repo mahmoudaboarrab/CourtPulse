@@ -33,7 +33,7 @@ fun CourtEntity.toDomain() = Court(
     format = format, pricePerHour = pricePerHour, openHour = openHour, closeHour = closeHour,
     hasLight = hasLight, hasShower = hasShower, hasParking = hasParking, hasCafeteria = hasCafeteria,
     photos = photos.splitPhotos(), ratingSum = ratingSum, ratingCount = ratingCount,
-    cancellationPolicy = cancellationPolicy, workingHoursText = workingHoursText,
+    workingHoursText = workingHoursText,
 )
 
 fun NoShowReportEntity.toDomain() = NoShowReport(

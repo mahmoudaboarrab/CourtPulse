@@ -44,6 +44,13 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        // Kotlin 2.2+: constructor-property annotations go to the param AND the property (silences the use-site target warnings).
+        freeCompilerArgs.add("-Xannotation-default-target=param-property")
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
     arg("room.incremental", "true")
