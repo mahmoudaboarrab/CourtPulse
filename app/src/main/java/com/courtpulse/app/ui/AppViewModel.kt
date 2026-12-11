@@ -57,6 +57,8 @@ class AppViewModel @Inject constructor(
         // Bootstrap only: the fake DB must be seeded before the first screen reads it.
         viewModelScope.launch {
             seeder.ensureSeeded()
+            // "تذكرني" off: the previous session ends when the app starts again.
+            auth.applyRememberMe()
             seeded.value = true
         }
         // Deliver notifications queued for this user while another user was active on the device.

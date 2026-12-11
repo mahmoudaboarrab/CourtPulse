@@ -357,6 +357,8 @@ data class ApplyForm(
     val cafeteria: Boolean = false,
     val photos: List<String> = emptyList(),
     val showErrors: Boolean = false,
+    /** Only asked when the account has no mobile yet (sign-up no longer collects one). */
+    val phone: String = "",
 ) {
     val priceInt: Int? get() = price.toIntOrNull()?.takeIf { it > 0 }
     val nameError get() = courtName.isBlank()
@@ -368,7 +370,7 @@ data class ApplyForm(
 }
 
 @HiltViewModel
-class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository, auth: AuthRepository) : CpViewModel() {
+class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository, private val auth: AuthRepository) : CpViewModel() {
     /** Court phone = account phone: shown read-only, the repository takes it on submit. */
     val accountPhone: StateFlow<String?> = auth.currentUser.map { it?.phone }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -402,12 +404,16 @@ class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository
 
     fun submit() {
         val f = _form.value
-        if (!f.valid) {
+        // The court number is the account mobile: accounts without one add it here first.
+        val needsPhone = accountPhone.value.isNullOrBlank()
+        val phoneError = needsPhone && com.courtpulse.app.domain.normalizeEgyptianMobile(f.phone) == null
+        if (!f.valid || phoneError) {
             _form.update { it.copy(showErrors = true) }
             toast(if (f.photosError) R.string.apply_err_photos else R.string.err_validation)
             return
         }
         action("submit") {
+            if (needsPhone) auth.updatePhone(f.phone)
             apps.submit(
                 ApplicationForm(
                     f.courtName.trim(), f.address.trim(), f.mapsLink.trim(), f.surface, f.priceInt!!,
@@ -453,11 +459,22 @@ fun ApplyScreen(onBack: () -> Unit, onSubmitted: () -> Unit, vm: ApplyViewModel 
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), isError = f.showErrors && f.mapsError,
                 )
                 if (f.showErrors && f.mapsError) FieldError(stringResource(R.string.apply_maps_error))
-                // No phone field: the court number is the owner's account number.
-                Text(
-                    stringResource(R.string.apply_phone_note, accountPhone.orEmpty()),
-                    style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-                )
+                // The court number is the owner's account number; asked here only if the account has none.
+                if (accountPhone.isNullOrBlank()) {
+                    val phoneErr = f.showErrors && com.courtpulse.app.domain.normalizeEgyptianMobile(f.phone) == null
+                    CpTextField(
+                        f.phone, { v -> vm.update { it.copy(phone = v.filter { c -> c.isDigit() || c == '+' }.take(15)) } },
+                        Modifier.fillMaxWidth(), label = stringResource(R.string.apply_phone), placeholder = "01012345678",
+                        ltr = true, mono = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        isError = phoneErr,
+                    )
+                    if (phoneErr) FieldError(stringResource(R.string.apply_phone_error))
+                } else {
+                    Text(
+                        stringResource(R.string.apply_phone_note, accountPhone.orEmpty()),
+                        style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
+                    )
+                }
                 SurfacePicker(f.surface) { s -> vm.update { it.copy(surface = s) } }
                 CpTextField(
                     f.price, { v -> vm.update { it.copy(price = v.filter(Char::isDigit).take(5)) } }, Modifier.fillMaxWidth(),

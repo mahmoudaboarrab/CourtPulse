@@ -89,9 +89,6 @@ fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.SLOT_TAKEN -> R.string.err_slot_taken
     ErrorCode.SLOT_CLOSED -> R.string.err_slot_closed
     ErrorCode.SLOT_PAST -> R.string.err_slot_past
-    ErrorCode.INVALID_EMAIL -> R.string.err_invalid_email
-    ErrorCode.INVALID_OTP -> R.string.err_invalid_otp
-    ErrorCode.RESEND_COOLDOWN -> R.string.err_resend_cooldown
     ErrorCode.BANNED -> R.string.err_banned
     ErrorCode.NO_SHOW_TOO_EARLY -> R.string.err_no_show_too_early
     ErrorCode.BOOKED_SLOT_LOCKED -> R.string.err_booked_slot_locked
@@ -105,7 +102,18 @@ fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.NOT_SIGNED_IN -> R.string.err_not_signed_in
     ErrorCode.OWNER_ACCOUNT -> R.string.err_owner_account
     ErrorCode.INVALID_PHONE -> R.string.err_invalid_phone
-    ErrorCode.PHONE_REQUIRED -> R.string.err_phone_required
+    ErrorCode.PHONE_MISSING_FOR_VENUE -> R.string.err_phone_required
+    ErrorCode.INVALID_EMAIL_FORMAT -> R.string.err_invalid_email
+    ErrorCode.EMAIL_ALREADY_EXISTS -> R.string.err_email_exists
+    ErrorCode.WEAK_PASSWORD -> R.string.err_weak_password
+    ErrorCode.PASSWORDS_DONT_MATCH -> R.string.err_passwords_mismatch
+    ErrorCode.INVALID_CREDENTIALS -> R.string.err_invalid_credentials
+    ErrorCode.EMAIL_NOT_VERIFIED -> R.string.err_email_not_verified
+    ErrorCode.INVALID_OTP -> R.string.err_invalid_otp
+    ErrorCode.OTP_EXPIRED -> R.string.err_otp_expired
+    ErrorCode.TOO_MANY_OTP_ATTEMPTS -> R.string.err_too_many_otp
+    ErrorCode.RESEND_TOO_SOON -> R.string.err_resend_cooldown
+    ErrorCode.NAME_REQUIRED -> R.string.err_name_required
 }
 
 /** Base ViewModel: runs one action at a time, turns [CpException]s into snackbar messages. */

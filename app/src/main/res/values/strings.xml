@@ -36,7 +36,7 @@
     <string name="err_slot_past">This slot is already in the past.</string>
     <string name="err_invalid_email">Enter a valid email.</string>
     <string name="err_invalid_otp">Wrong code. Check it and try again.</string>
-    <string name="err_resend_cooldown">Please wait before requesting a new code.</string>
+    <string name="err_resend_cooldown">Please wait a minute before requesting a new code.</string>
     <string name="err_banned">Your account is suspended for repeated no-shows.</string>
     <string name="err_no_show_too_early">You can report a no-show only 10 minutes after the slot starts.</string>
     <string name="err_booked_slot_locked">A booked slot can\'t be closed.</string>
@@ -58,8 +58,6 @@
     <string name="channel_auth">Sign-in code</string>
 
     <!-- Notifications -->
-    <string name="notif_otp_title">Your CourtPulse code</string>
-    <string name="notif_otp_body">Your code is %1$s</string>
     <string name="notif_booking_title">Booking confirmed ✅</string>
     <string name="notif_booking_body">%1$s • %2$s • %3$s — booking code %4$s</string>
     <string name="notif_reminder_title">Your match is in 1 hour ⚽</string>
@@ -114,13 +112,11 @@
     <string name="terms_arrival_body">Please be at the court at least 10 minutes before your slot to check in.</string>
     <string name="terms_accept">I agree &amp; continue</string>
     <string name="login_title">Sign in</string>
-    <string name="login_subtitle">Sign in with your email to receive a 6-digit verification code.</string>
+    <string name="login_subtitle">Welcome back! Sign in with your email and password.</string>
     <string name="login_email_label">Email</string>
-    <string name="login_send_code">Send verification code</string>
     <string name="login_otp_label">Enter the code (6 digits)</string>
     <string name="login_resend">Resend code</string>
     <string name="login_resend_in">Resend in %1$s</string>
-    <string name="login_verify">Verify &amp; sign in</string>
     <string name="login_or">or</string>
     <string name="login_google">Continue with Google</string>
     <string name="login_code_sent">We sent the code to %1$s</string>
@@ -135,5 +131,17 @@
     <string name="apply_close_at">Closes at</string>
     <string name="apply_next_day">next day</string>
     <string name="err_invalid_phone">Enter a valid Egyptian mobile number (010, 011, 012 or 015 + 8 digits).</string>
-    <string name="err_phone_required">Add a valid mobile number to your account first.</string>
+    <string name="err_phone_required">To register a court, add a valid mobile number to your account.</string>
+
+    <!-- E-mail + password auth -->
+    <string name="err_pwd_required">Enter your password.</string>
+    <string name="err_terms_required">Please agree to the terms to continue.</string>
+    <string name="err_email_exists">An account with this email already exists. Sign in or reset your password.</string>
+    <string name="err_weak_password">Use at least 8 characters with an uppercase letter, a lowercase letter and a number.</string>
+    <string name="err_passwords_mismatch">The passwords don\'t match.</string>
+    <string name="err_invalid_credentials">Wrong email or password.</string>
+    <string name="err_email_not_verified">Confirm your email first. We sent you a code.</string>
+    <string name="err_otp_expired">This code has expired. Request a new one.</string>
+    <string name="err_too_many_otp">Too many wrong tries. Request a new code.</string>
+    <string name="err_name_required">Enter your full name.</string>
 </resources>

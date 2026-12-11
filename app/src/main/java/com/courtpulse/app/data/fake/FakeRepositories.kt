@@ -57,6 +57,10 @@ import com.courtpulse.app.domain.ReportStatus
 import com.courtpulse.app.domain.SettingsRepository
 import com.courtpulse.app.domain.Slot
 import com.courtpulse.app.domain.User
+import com.courtpulse.app.domain.OtpPurpose
+import com.courtpulse.app.domain.SignUpForm
+import com.courtpulse.app.data.auth.AuthEngine
+import com.courtpulse.app.BuildConfig
 import com.courtpulse.app.domain.parseLatLng
 import com.courtpulse.app.notifications.Notifier
 import com.courtpulse.app.notifications.ReminderWorker
@@ -97,6 +101,11 @@ class FakeSettingsRepository @Inject constructor(private val store: SettingsStor
 
 // ───────────────────────────── Auth ─────────────────────────────
 
+/**
+ * E-mail + password auth on the fake backend. The rules live in [AuthEngine] (unit-tested); this class adds the
+ * simulated network, the session ("تذكرني") and the profile-picture step. Codes are "e-mailed" by the bound
+ * EmailSender (LogcatEmailSender: `adb logcat -s CourtPulseMail`).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class FakeAuthRepository @Inject constructor(
@@ -104,10 +113,8 @@ class FakeAuthRepository @Inject constructor(
     private val store: SettingsStore,
     private val session: Session,
     private val network: FakeNetwork,
-    private val notifier: Notifier,
-    private val texts: Texts,
     private val notifications: NotificationRepository,
-    private val clock: AppClock,
+    private val engine: AuthEngine,
 ) : AuthRepository {
     override val currentUser: Flow<User?> = session.userId.flatMapLatest { id ->
         if (id == null) flowOf(null) else db.users().observe(id).map { it?.toDomain() }
@@ -115,33 +122,79 @@ class FakeAuthRepository @Inject constructor(
 
     override suspend fun currentUserOnce(): User? = session.userIdOrNull()?.let { db.users().get(it)?.toDomain() }
 
-    override suspend fun requestOtp(email: String) {
-        if (!isValidEmail(email)) err(ErrorCode.INVALID_EMAIL)
+    override suspend fun signUp(form: SignUpForm): String {
         network.call()
-        notifier.show(texts.get(R.string.notif_otp_title), texts.get(R.string.notif_otp_body, FAKE_OTP), Notifier.CH_AUTH)
+        return engine.signUp(form).email
     }
 
-    override suspend fun verifyOtp(email: String, code: String): User {
+    override suspend fun verifyEmail(email: String, code: String): User {
         network.call()
-        if (code != FAKE_OTP) err(ErrorCode.INVALID_OTP)
-        return signIn(email.trim(), email.trim().substringBefore('@'))
+        // A fresh sign-up is remembered: the user just proved the mailbox on this device.
+        return startSession(engine.verifyEmail(email, code), rememberMe = true)
+    }
+
+    override suspend fun resendVerificationCode(email: String) {
+        network.call()
+        engine.resendVerificationCode(email)
+    }
+
+    override suspend fun changeSignUpEmail(currentEmail: String, newEmail: String): String {
+        network.call()
+        return engine.changeSignUpEmail(currentEmail, newEmail).email
+    }
+
+    override suspend fun continueVerification(email: String) {
+        network.call()
+        engine.continueVerification(email)
+    }
+
+    override suspend fun signIn(email: String, typed: String, rememberMe: Boolean): User {
+        network.call()
+        return startSession(engine.signIn(email, typed), rememberMe)
+    }
+
+    override suspend fun requestPasswordReset(email: String) {
+        network.call()
+        engine.requestPasswordReset(email)
+    }
+
+    override suspend fun resetPassword(email: String, code: String, fresh: String, again: String) {
+        network.call()
+        engine.resetPassword(email, code, fresh, again)
     }
 
     override fun googleAccounts(): List<GoogleAccount> = GOOGLE_ACCOUNTS
 
     override suspend fun signInWithGoogle(account: GoogleAccount): User {
         network.call()
-        return signIn(account.email, account.name)
+        return startSession(engine.signInWithGoogle(account.name, account.email), rememberMe = true)
     }
 
-    private suspend fun signIn(email: String, name: String): User {
-        val user = db.users().byEmail(email) ?: UserEntity(
-            id = "u_" + UUID.randomUUID().toString().take(8), name = name, email = email.lowercase(), phone = null,
-            isOwner = false, isAdmin = false, bannedUntil = null, createdAt = clock.now(),
-        ).also { db.users().insert(it) }
-        store.setUser(user.id)
+    private suspend fun startSession(user: UserEntity, rememberMe: Boolean): User {
+        store.setSession(user.id, rememberMe)
         notifications.flushQueued(user.id)
         return user.toDomain()
+    }
+
+    override suspend fun updateProfilePicture(uri: String?) {
+        val u = session.requireUser()
+        network.call()
+        db.users().update(u.copy(avatarUri = uri, avatarPromptDone = true))
+    }
+
+    override suspend fun skipProfilePicture() {
+        val u = session.requireUser()
+        if (!u.avatarPromptDone) db.users().update(u.copy(avatarPromptDone = true))
+    }
+
+    override suspend fun resendRemainingMs(email: String, purpose: OtpPurpose): Long = engine.resendRemainingMs(email, purpose)
+
+    override suspend fun debugOtp(email: String, purpose: OtpPurpose): String? =
+        if (BuildConfig.DEBUG) engine.peekCode(email, purpose) else null
+
+    override suspend fun applyRememberMe() {
+        val s = store.current()
+        if (s.userId != null && !s.rememberMe) store.setUser(null)
     }
 
     override suspend fun updatePhone(phone: String) {
@@ -158,9 +211,8 @@ class FakeAuthRepository @Inject constructor(
     override suspend fun logout() { store.setUser(null) }
 
     companion object {
-        const val FAKE_OTP = "123456"
         val GOOGLE_ACCOUNTS = listOf(
-            GoogleAccount("أحمد طارق", "ahmed@courtpulse.app"),
+            GoogleAccount("أحمد طارق", DatabaseSeeder.TEST_PLAYER_EMAIL),
             GoogleAccount("Sara Mostafa", "sara.mostafa@gmail.com"),
             GoogleAccount("Youssef Ali", "youssef.ali@gmail.com"),
         )
@@ -674,7 +726,7 @@ class FakeApplicationRepository @Inject constructor(
         // A pending request must be answered first, otherwise approving both would create two courts.
         if (db.misc().latestApplication(user.id)?.status == ApplicationStatus.PENDING.name) err(ErrorCode.INVALID_STATE)
         // The court phone is the applicant's account phone: it must exist and be a valid Egyptian mobile.
-        val phone = user.phone?.let(::normalizeEgyptianMobile) ?: err(ErrorCode.PHONE_REQUIRED)
+        val phone = user.phone?.let(::normalizeEgyptianMobile) ?: err(ErrorCode.PHONE_MISSING_FOR_VENUE)
         if (form.courtName.isBlank() || form.address.isBlank() ||
             !isGoogleMapsLink(form.mapsLink) || form.pricePerHour <= 0 || parseWorkingHours(form.workingHours) == null
         ) {

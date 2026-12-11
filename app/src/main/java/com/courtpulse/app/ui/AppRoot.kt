@@ -1,7 +1,5 @@
 package com.courtpulse.app.ui
 
-import com.courtpulse.app.domain.normalizeEgyptianMobile
-import com.courtpulse.app.ui.auth.PhoneRequiredScreen
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -75,8 +73,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.courtpulse.app.R
 import com.courtpulse.app.notifications.InAppNotice
+import androidx.navigation.toRoute
+import com.courtpulse.app.ui.auth.ForgotPasswordScreen
 import com.courtpulse.app.ui.auth.LoginScreen
+import com.courtpulse.app.ui.auth.ProfilePhotoScreen
+import com.courtpulse.app.ui.auth.ResetPasswordScreen
+import com.courtpulse.app.ui.auth.SignUpScreen
 import com.courtpulse.app.ui.auth.SplashScreen
+import com.courtpulse.app.ui.auth.VerifyEmailScreen
 import com.courtpulse.app.ui.auth.TermsScreen
 import com.courtpulse.app.ui.common.LocalSnackbar
 import com.courtpulse.app.ui.components.HDivider
@@ -114,6 +118,10 @@ import kotlin.reflect.KClass
 @Serializable data object SplashRoute
 @Serializable data object TermsRoute
 @Serializable data object LoginRoute
+@Serializable data object SignUpRoute
+@Serializable data class VerifyEmailRoute(val email: String)
+@Serializable data class ForgotPasswordRoute(val email: String = "")
+@Serializable data class ResetPasswordRoute(val email: String)
 @Serializable data object DevToolsRoute
 @Serializable data object BannedRoute
 
@@ -157,9 +165,9 @@ fun AppRoot(vm: AppViewModel, state: AppState?) {
             when {
                 state == null || !state.seeded -> BootScreen()
                 user == null -> key("auth") { AuthNav(vm, state) }
-                // Blocking step before anything else: new sign-ups and old accounts without a valid mobile.
-                user.phone?.let(::normalizeEgyptianMobile) == null -> key("phone", user.id) { PhoneRequiredScreen(onLogout = vm::logout) }
                 state.banned -> key("banned", user.id) { BannedNav(vm) }
+                // Optional photo step right after the first sign-in (saved or skipped once per account).
+                !user.avatarPromptDone -> key("avatar", user.id) { ProfilePhotoScreen() }
                 // Keyed on the role too: when an application is approved the whole graph switches to the owner one.
                 else -> key("main", user.id, user.isOwner) { MainNav(vm, user.isOwner) }
             }
@@ -208,11 +216,48 @@ private fun AuthNav(vm: AppViewModel, state: AppState) {
                 onBack = { nav.popBackStack() },
                 onAccept = {
                     vm.acceptTerms()
-                    nav.navigate(LoginRoute) { popUpTo(SplashRoute) }
+                    // From the splash: continue to sign-in. From sign-up ("read the terms"): just go back.
+                    if (nav.previousBackStackEntry?.destination?.hasRoute(SplashRoute::class) == true) {
+                        nav.navigate(LoginRoute) { popUpTo(SplashRoute) }
+                    } else {
+                        nav.popBackStack()
+                    }
                 },
             )
         }
-        composable<LoginRoute> { LoginScreen(onBack = { nav.popBackStack() }) }
+        composable<LoginRoute> {
+            LoginScreen(
+                onBack = { nav.popBackStack() },
+                onSignUp = { nav.navigate(SignUpRoute) },
+                onForgot = { email -> nav.navigate(ForgotPasswordRoute(email)) },
+                onVerify = { email -> nav.navigate(VerifyEmailRoute(email)) },
+            )
+        }
+        composable<SignUpRoute> {
+            SignUpScreen(
+                onBack = { nav.popBackStack() },
+                onSignIn = { if (!nav.popBackStack(LoginRoute, inclusive = false)) nav.navigate(LoginRoute) },
+                onTerms = { nav.navigate(TermsRoute) },
+                onCodeSent = { email -> nav.navigate(VerifyEmailRoute(email)) },
+            )
+        }
+        composable<VerifyEmailRoute> { entry ->
+            VerifyEmailScreen(entry.toRoute<VerifyEmailRoute>().email, onBack = { nav.popBackStack() })
+        }
+        composable<ForgotPasswordRoute> { entry ->
+            ForgotPasswordScreen(
+                entry.toRoute<ForgotPasswordRoute>().email,
+                onBack = { nav.popBackStack() },
+                onCodeSent = { email -> nav.navigate(ResetPasswordRoute(email)) },
+            )
+        }
+        composable<ResetPasswordRoute> { entry ->
+            ResetPasswordScreen(
+                entry.toRoute<ResetPasswordRoute>().email,
+                onBack = { nav.popBackStack() },
+                onDone = { if (!nav.popBackStack(LoginRoute, inclusive = false)) nav.navigate(LoginRoute) },
+            )
+        }
         composable<DevToolsRoute> { DevToolsScreen(onBack = { nav.popBackStack() }) }
     }
 }

@@ -36,7 +36,7 @@
     <string name="err_slot_past">الميعاد ده عدى خلاص.</string>
     <string name="err_invalid_email">اكتب إيميل صحيح.</string>
     <string name="err_invalid_otp">الكود غلط، راجعه وحاول تاني.</string>
-    <string name="err_resend_cooldown">استنى شوية قبل ما تطلب كود جديد.</string>
+    <string name="err_resend_cooldown">استنى دقيقة قبل ما تطلب كود جديد.</string>
     <string name="err_banned">حسابك موقوف بسبب تكرار عدم الحضور.</string>
     <string name="err_no_show_too_early">تقدر تبلّغ بعدم الحضور بعد 10 دقايق من بداية الميعاد بس.</string>
     <string name="err_booked_slot_locked">مينفعش تقفل ساعة محجوزة.</string>
@@ -58,8 +58,6 @@
     <string name="channel_auth">كود الدخول</string>
 
     <!-- Notifications -->
-    <string name="notif_otp_title">كود الدخول لـ CourtPulse</string>
-    <string name="notif_otp_body">الكود بتاعك هو %1$s</string>
     <string name="notif_booking_title">تم تأكيد الحجز ✅</string>
     <string name="notif_booking_body">%1$s • %2$s • %3$s — كود الحجز %4$s</string>
     <string name="notif_reminder_title">ماتشك كمان ساعة ⚽</string>
@@ -114,13 +112,11 @@
     <string name="terms_arrival_body">يرجى التواجد بالملعب قبل موعد الحجز بـ 10 دقائق على الأقل لتسجيل الدخول.</string>
     <string name="terms_accept">أوافق وأكمل</string>
     <string name="login_title">تسجيل الدخول</string>
-    <string name="login_subtitle">سجّل ببريدك الإلكتروني لاستلام كود التحقق المكون من 6 أرقام.</string>
+    <string name="login_subtitle">أهلاً بيك تاني! ادخل بالإيميل والباسورد.</string>
     <string name="login_email_label">البريد الإلكتروني</string>
-    <string name="login_send_code">إرسال كود التحقق</string>
     <string name="login_otp_label">أدخل كود التحقق (6 أرقام)</string>
     <string name="login_resend">إعادة إرسال الكود</string>
     <string name="login_resend_in">إعادة الإرسال بعد %1$s</string>
-    <string name="login_verify">تأكيد ودخول</string>
     <string name="login_or">أو</string>
     <string name="login_google">المتابعة باستخدام Google</string>
     <string name="login_code_sent">بعتنالك الكود على %1$s</string>
@@ -135,5 +131,17 @@
     <string name="apply_close_at">بيقفل الساعة</string>
     <string name="apply_next_day">تاني يوم</string>
     <string name="err_invalid_phone">اكتب رقم موبايل مصري صحيح (010 أو 011 أو 012 أو 015 + 8 أرقام).</string>
-    <string name="err_phone_required">لازم تضيف رقم موبايل صحيح لحسابك الأول.</string>
+    <string name="err_phone_required">عشان تسجل ملعب لازم تضيف رقم موبايل صحيح لحسابك.</string>
+
+    <!-- الدخول بالإيميل والباسورد -->
+    <string name="err_pwd_required">اكتب الباسورد.</string>
+    <string name="err_terms_required">لازم توافق على الشروط عشان تكمل.</string>
+    <string name="err_email_exists">فيه حساب بالإيميل ده قبل كده. سجّل دخول أو غيّر الباسورد.</string>
+    <string name="err_weak_password">الباسورد لازم يكون 8 حروف على الأقل وفيه حرف كابيتال وحرف سمول ورقم.</string>
+    <string name="err_passwords_mismatch">الباسوردين مش زي بعض.</string>
+    <string name="err_invalid_credentials">الإيميل أو الباسورد غلط.</string>
+    <string name="err_email_not_verified">لازم تأكد إيميلك الأول. بعتنالك كود.</string>
+    <string name="err_otp_expired">الكود ده انتهى. اطلب كود جديد.</string>
+    <string name="err_too_many_otp">محاولات غلط كتير. اطلب كود جديد.</string>
+    <string name="err_name_required">اكتب اسمك بالكامل.</string>
 </resources>

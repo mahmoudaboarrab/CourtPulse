@@ -1,5 +1,6 @@
 package com.courtpulse.app.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
@@ -17,6 +18,31 @@ data class UserEntity(
     /** Epoch millis until which the account is banned (3 no-shows), null = not banned. */
     val bannedUntil: Long?,
     val createdAt: Long,
+    /** PBKDF2 hash (see PasswordHasher); null = Google-only account or a pre-v3 account without a password yet. */
+    val passwordHash: String? = null,
+    /**
+     * Set by the e-mail OTP, Google sign-in or a password reset. DB default 1: pre-v3 accounts
+     * signed in through an e-mailed code, so their address is already proven.
+     */
+    @ColumnInfo(defaultValue = "1") val emailVerified: Boolean = false,
+    /** Profile picture (content:// URI with a persisted read grant), null = initials. */
+    val avatarUri: String? = null,
+    /** The optional "add a photo" step after the first sign-in was saved or skipped. DB default 1 for pre-v3 accounts. */
+    @ColumnInfo(defaultValue = "1") val avatarPromptDone: Boolean = false,
+)
+
+/** E-mail codes of the fake backend (OtpManager), kept across app restarts. One row per (e-mail, purpose). */
+@Entity(tableName = "otp_codes", primaryKeys = ["email", "purpose"])
+data class OtpEntity(
+    /** Normalized (trimmed, lower-case) e-mail. */
+    val email: String,
+    /** [com.courtpulse.app.domain.OtpPurpose] name. */
+    val purpose: String,
+    /** The 6-digit code; blank once burned by too many wrong attempts. */
+    val code: String,
+    val issuedAt: Long,
+    val expiresAt: Long,
+    val failedAttempts: Int,
 )
 
 @Entity(tableName = "courts", indices = [Index("ownerId")])

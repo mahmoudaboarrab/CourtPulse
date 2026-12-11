@@ -5,6 +5,12 @@ import androidx.room.Room
 import androidx.work.WorkManager
 import com.courtpulse.app.core.AppClock
 import com.courtpulse.app.core.DevClock
+import com.courtpulse.app.data.auth.AuthEngine
+import com.courtpulse.app.data.auth.EmailSender
+import com.courtpulse.app.data.auth.LogcatEmailSender
+import com.courtpulse.app.data.auth.OtpManager
+import com.courtpulse.app.data.auth.RoomAuthUserStore
+import com.courtpulse.app.data.auth.RoomOtpStore
 import com.courtpulse.app.data.db.AppDatabase
 import com.courtpulse.app.data.fake.BookingEngine
 import com.courtpulse.app.data.fake.FakeAdminRepository
@@ -64,6 +70,19 @@ object AppModule {
     @Provides
     @Singleton
     fun bookingEngine(db: AppDatabase): BookingEngine = BookingEngine(db)
+
+    /**
+     * E-mail codes are saved in Room (survive app restarts) and run on the app clock,
+     * so Dev Tools can fast-forward past the 10-minute expiry.
+     */
+    @Provides
+    @Singleton
+    fun otpManager(db: AppDatabase, clock: AppClock): OtpManager = OtpManager(RoomOtpStore(db.otps()), clock::now)
+
+    @Provides
+    @Singleton
+    fun authEngine(db: AppDatabase, otps: OtpManager, mail: EmailSender, clock: AppClock): AuthEngine =
+        AuthEngine(RoomAuthUserStore(db.users()), otps, mail, clock::now)
 }
 
 /**
@@ -76,6 +95,8 @@ abstract class BackendModule {
     @Binds abstract fun clock(impl: DevClock): AppClock
     @Binds abstract fun settings(impl: FakeSettingsRepository): SettingsRepository
     @Binds abstract fun auth(impl: FakeAuthRepository): AuthRepository
+    /** Fake mailer: prints the code to logcat (tag CourtPulseMail). Bind a real EmailSender here to send e-mails. */
+    @Binds abstract fun email(impl: LogcatEmailSender): EmailSender
     @Binds abstract fun courts(impl: FakeCourtRepository): CourtRepository
     @Binds abstract fun bookings(impl: FakeBookingRepository): BookingRepository
     @Binds abstract fun owner(impl: FakeOwnerRepository): OwnerRepository

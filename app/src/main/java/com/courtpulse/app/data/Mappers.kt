@@ -19,7 +19,10 @@ import com.courtpulse.app.domain.Surface
 import com.courtpulse.app.domain.User
 import java.time.LocalDate
 
-fun UserEntity.toDomain() = User(id, name, email, phone, isOwner, isAdmin, bannedUntil)
+fun UserEntity.toDomain() = User(
+    id, name, email, phone, isOwner, isAdmin, bannedUntil,
+    emailVerified = emailVerified, avatarUri = avatarUri, avatarPromptDone = avatarPromptDone,
+)
 
 fun String.splitPhotos(): List<String> = split('|').filter { it.isNotBlank() }
 

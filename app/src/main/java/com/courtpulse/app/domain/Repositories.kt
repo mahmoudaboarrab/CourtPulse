@@ -22,16 +22,44 @@ interface AuthRepository {
     /** Current signed-in user (null when signed out). */
     val currentUser: Flow<User?>
     suspend fun currentUserOnce(): User?
-    /** Sends a 6-digit OTP to [email]. Fake: always 123456 + local notification. */
-    suspend fun requestOtp(email: String)
-    suspend fun verifyOtp(email: String, code: String): User
+
+    /**
+     * Creates an unverified account and e-mails a 6-digit code (valid 10 min).
+     * Errors: NAME_REQUIRED, INVALID_EMAIL_FORMAT, WEAK_PASSWORD, PASSWORDS_DONT_MATCH, INVALID_PHONE, EMAIL_ALREADY_EXISTS.
+     * Returns the normalized e-mail the code was sent to.
+     */
+    suspend fun signUp(form: SignUpForm): String
+    /** Confirms the sign-up code and signs the user in. Errors: INVALID_OTP, OTP_EXPIRED, TOO_MANY_OTP_ATTEMPTS. */
+    suspend fun verifyEmail(email: String, code: String): User
+    /** New verification code. Errors: RESEND_TOO_SOON (60 s cooldown). */
+    suspend fun resendVerificationCode(email: String)
+    /** "Change e-mail" while verifying: moves the unverified account and sends a new code. Returns the new e-mail. */
+    suspend fun changeSignUpEmail(currentEmail: String, newEmail: String): String
+    /** Re-opening the code screen (e.g. after the app was closed): keeps the saved code while valid, else sends a new one. */
+    suspend fun continueVerification(email: String)
+    /** Errors: INVALID_EMAIL_FORMAT, INVALID_CREDENTIALS, EMAIL_NOT_VERIFIED. */
+    suspend fun signIn(email: String, typed: String, rememberMe: Boolean): User
+    /** Sends a reset code if the account exists (same answer either way). Errors: INVALID_EMAIL_FORMAT, RESEND_TOO_SOON. */
+    suspend fun requestPasswordReset(email: String)
+    /** Errors: WEAK_PASSWORD, PASSWORDS_DONT_MATCH, INVALID_OTP, OTP_EXPIRED, TOO_MANY_OTP_ATTEMPTS. */
+    suspend fun resetPassword(email: String, code: String, fresh: String, again: String)
+
     fun googleAccounts(): List<GoogleAccount>
     suspend fun signInWithGoogle(account: GoogleAccount): User
-    /**
-     * Sets the account mobile (blocking step after sign-up and for old accounts without one).
-     * Validated + normalized to 01XXXXXXXXX; the owner's court phone is synced to it.
-     */
+
+    /** Sets (or clears with null) the profile picture; also completes the first-sign-in photo step. */
+    suspend fun updateProfilePicture(uri: String?)
+    /** "تخطي" on the photo step. */
+    suspend fun skipProfilePicture()
+    /** Optional account mobile, validated + normalized to 01XXXXXXXXX; the owner's court phone is synced to it. */
     suspend fun updatePhone(phone: String)
+
+    /** Milliseconds until a new code may be requested (0 = now). */
+    suspend fun resendRemainingMs(email: String, purpose: OtpPurpose): Long
+    /** Debug builds of the fake backend only: the live code, for the on-screen hint. Always null otherwise. */
+    suspend fun debugOtp(email: String, purpose: OtpPurpose): String?
+    /** App start: ends the session when the user signed in without "تذكرني". */
+    suspend fun applyRememberMe()
     suspend fun logout()
 }
 

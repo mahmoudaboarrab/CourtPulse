@@ -409,6 +409,12 @@ fun CpTextField(
     container: Color = CpColors.SurfaceContainerHigh,
     enabled: Boolean = true,
     verticalPadding: Dp = CpSpacing.md,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation =
+        androidx.compose.ui.text.input.VisualTransformation.None,
+    /** Optional end slot inside the field (e.g. the show/hide icon of a secret field). */
+    trailing: (@Composable () -> Unit)? = null,
+    /** Optional helper/error line under the field. */
+    supportingText: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val borderColor = stateColor(
@@ -433,23 +439,35 @@ fun CpTextField(
                 minLines = minLines,
                 textStyle = style,
                 keyboardOptions = keyboardOptions,
+                visualTransformation = visualTransformation,
                 cursorBrush = SolidColor(CpColors.Primary),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
                 decorationBox = { inner ->
-                    Box(
+                    Row(
                         Modifier.fillMaxWidth().clip(CpShapes.md).background(container)
                             .border(if (focused) 2.dp else 1.dp, borderColor, CpShapes.md)
-                            .padding(horizontal = CpSpacing.md, vertical = verticalPadding),
+                            .padding(start = CpSpacing.md, end = if (trailing != null) CpSpacing.xs else CpSpacing.md)
+                            .padding(vertical = if (trailing != null) 0.dp else verticalPadding),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (value.isEmpty() && placeholder != null) {
-                            Text(placeholder, style = style.copy(color = CpColors.OnSurfaceVariant))
+                        Box(Modifier.weight(1f).padding(vertical = if (trailing != null) verticalPadding else 0.dp)) {
+                            if (value.isEmpty() && placeholder != null) {
+                                Text(placeholder, style = style.copy(color = CpColors.OnSurfaceVariant))
+                            }
+                            inner()
                         }
-                        inner()
+                        trailing?.invoke()
                     }
                 },
             )
         }
         if (ltr) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { field() } else field()
+        if (supportingText != null) {
+            Text(
+                supportingText, style = CpTheme.type.bodySm,
+                color = if (isError) CpColors.Error else CpColors.OnSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -3,6 +3,7 @@ package com.courtpulse.app.data.fake
 import androidx.room.withTransaction
 import com.courtpulse.app.core.AppClock
 import com.courtpulse.app.core.TimeUtils
+import com.courtpulse.app.data.auth.PasswordHasher
 import com.courtpulse.app.data.db.AppDatabase
 import com.courtpulse.app.data.db.BookingEntity
 import com.courtpulse.app.data.db.CourtEntity
@@ -34,15 +35,39 @@ class DatabaseSeeder @Inject constructor(
 ) {
     private val mutex = Mutex()
 
+    /** First launch: seeds everything. Later launches: only repairs seeded accounts left over from pre-v3 data. */
     suspend fun ensureSeeded() = mutex.withLock {
-        if (db.users().count() == 0) seedInternal()
+        if (db.users().count() == 0) seedInternal() else upgradeLegacySeedAccounts()
     }
 
     suspend fun seed() = mutex.withLock { seedInternal() }
 
+    /**
+     * Data from before v3 (OTP-only sign-in): the 2→3 migration leaves the seeded accounts with no
+     * password and their old e-mails, so nobody could sign in. Gives each one the seed e-mail
+     * (when free) plus the test login. Accounts that already have a password are never touched.
+     */
+    private suspend fun upgradeLegacySeedAccounts() = db.withTransaction {
+        for (seed in USERS) {
+            val current = db.users().get(seed.id) ?: continue
+            if (current.passwordHash != null) continue
+            val holder = db.users().byEmail(seed.email)
+            val emailFree = holder == null || holder.id == seed.id
+            upgradeLegacySeed(current, seed, emailFree, PasswordHasher.hash(TEST_LOGIN_SECRET))?.let { db.users().update(it) }
+        }
+    }
+
     private suspend fun seedInternal() = db.withTransaction {
         val now = clock.now()
-        USERS.forEach { db.users().insert(it.copy(createdAt = now)) }
+        // Every seeded account signs in with e-mail + TEST_LOGIN_SECRET (player@test.com / owner@test.com).
+        USERS.forEach {
+            db.users().insert(
+                it.copy(
+                    createdAt = now, passwordHash = PasswordHasher.hash(TEST_LOGIN_SECRET),
+                    emailVerified = true, avatarPromptDone = true,
+                ),
+            )
+        }
         val ids = COURTS.map { db.courts().insert(it) }
         val champions = ids[0]
         val alpha = ids[1]
@@ -129,9 +154,28 @@ class DatabaseSeeder @Inject constructor(
         const val OMAR = "u_omar"
         const val ADMIN = "u_admin"
 
+        /** Test accounts: player@test.com and owner@test.com (the other seeded e-mails use it too). */
+        const val TEST_LOGIN_SECRET = "Test@1234"
+        const val TEST_PLAYER_EMAIL = "player@test.com"
+        const val TEST_OWNER_EMAIL = "owner@test.com"
+
+        /**
+         * The repaired version of a pre-v3 seeded account, or null when [current] already has a
+         * password. Keeps its old e-mail when the seed e-mail belongs to someone else.
+         */
+        fun upgradeLegacySeed(current: UserEntity, seed: UserEntity, seedEmailFree: Boolean, hashed: String): UserEntity? =
+            if (current.passwordHash != null) {
+                null
+            } else {
+                current.copy(
+                    email = if (seedEmailFree) seed.email else current.email,
+                    passwordHash = hashed, emailVerified = true, avatarPromptDone = true,
+                )
+            }
+
         val USERS = listOf(
-            UserEntity(AHMED, "أحمد طارق", "ahmed@courtpulse.app", "01012345678", isOwner = false, isAdmin = false, bannedUntil = null, createdAt = 0),
-            UserEntity(OWNER, "محمد سامي", "owner@courtpulse.app", "01098765432", isOwner = true, isAdmin = false, bannedUntil = null, createdAt = 0),
+            UserEntity(AHMED, "أحمد طارق", TEST_PLAYER_EMAIL, "01012345678", isOwner = false, isAdmin = false, bannedUntil = null, createdAt = 0),
+            UserEntity(OWNER, "محمد سامي", TEST_OWNER_EMAIL, "01098765432", isOwner = true, isAdmin = false, bannedUntil = null, createdAt = 0),
             UserEntity(KARIM, "كريم نبيل", "karim@courtpulse.app", "01155566677", isOwner = false, isAdmin = false, bannedUntil = null, createdAt = 0),
             UserEntity(OMAR, "عمر خالد", "omar@courtpulse.app", "01233344455", isOwner = false, isAdmin = false, bannedUntil = null, createdAt = 0),
             UserEntity(ADMIN, "مدير النظام", "admin@courtpulse.app", null, isOwner = false, isAdmin = true, bannedUntil = null, createdAt = 0),

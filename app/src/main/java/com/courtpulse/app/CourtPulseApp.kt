@@ -7,6 +7,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.courtpulse.app.core.SettingsStore
+import com.courtpulse.app.data.auth.OtpManager
 import com.courtpulse.app.data.fake.DatabaseSeeder
 import com.courtpulse.app.notifications.Notifier
 import com.courtpulse.app.notifications.ReminderWorker
@@ -24,6 +25,7 @@ class CourtPulseApp : Application(), Configuration.Provider {
     @Inject lateinit var seeder: DatabaseSeeder
     @Inject lateinit var notifier: Notifier
     @Inject lateinit var settings: SettingsStore
+    @Inject lateinit var otps: OtpManager
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -34,6 +36,8 @@ class CourtPulseApp : Application(), Configuration.Provider {
         super.onCreate()
         appScope.launch {
             seeder.ensureSeeded()
+            // Saved e-mail codes survive restarts; drop the ones that expired while the app was closed.
+            otps.purgeExpired()
             notifier.createChannels(settings.current().language)
         }
         // Safety net for the 1-hour reminders (each booking also schedules its own one-shot work).

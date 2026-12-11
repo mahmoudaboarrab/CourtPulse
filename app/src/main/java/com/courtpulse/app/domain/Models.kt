@@ -44,6 +44,10 @@ data class User(
     val isOwner: Boolean,
     val isAdmin: Boolean,
     val bannedUntil: Long?,
+    val emailVerified: Boolean = true,
+    val avatarUri: String? = null,
+    /** false right after the first sign-in: AppRoot shows the optional profile-photo step. */
+    val avatarPromptDone: Boolean = true,
 ) {
     fun isBanned(now: Long) = bannedUntil != null && bannedUntil > now
 }

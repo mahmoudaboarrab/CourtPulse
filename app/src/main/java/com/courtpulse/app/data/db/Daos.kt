@@ -33,6 +33,21 @@ interface UserDao {
 }
 
 @Dao
+interface OtpDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(otp: OtpEntity)
+
+    @Query("SELECT * FROM otp_codes WHERE email = :email AND purpose = :purpose")
+    suspend fun get(email: String, purpose: String): OtpEntity?
+
+    @Query("DELETE FROM otp_codes WHERE email = :email AND purpose = :purpose")
+    suspend fun delete(email: String, purpose: String)
+
+    @Query("DELETE FROM otp_codes WHERE expiresAt <= :now")
+    suspend fun deleteExpired(now: Long)
+}
+
+@Dao
 interface CourtDao {
     @Insert
     suspend fun insert(court: CourtEntity): Long
