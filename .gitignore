@@ -1,14 +1,24 @@
 *.iml
 .gradle/
-/local.properties
-/.idea/
+.kotlin/
+local.properties
+.idea/
 .DS_Store
-/build
+build/
+app/build/
 /captures
 .externalNativeBuild
 .cxx
+
+# Build outputs / archives
 *.apk
 *.aab
+*.zip
 
-# Firebase config (placeholder locally - replace with the real file from Firebase Console)
+# Signing keys - never commit
+*.jks
+*.keystore
+
+# Not used by this project (no Firebase). Keep any stray copies out of git.
 app/google-services.json
+**/google-services.json
