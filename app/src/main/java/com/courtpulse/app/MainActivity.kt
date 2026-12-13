@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.courtpulse.app.core.AppLanguage
 import com.courtpulse.app.core.SettingsStore
 import com.courtpulse.app.core.withLanguage
+import com.courtpulse.app.data.storage.SharedFilesRepository
 import com.courtpulse.app.notifications.Notifier
 import com.courtpulse.app.ui.AppRoot
 import com.courtpulse.app.ui.AppViewModel
@@ -34,6 +35,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var notifier: Notifier
+    @Inject lateinit var sharedFiles: SharedFilesRepository
 
     private var appliedLanguage: AppLanguage = AppLanguage.AR
 
@@ -68,5 +70,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * App start and every return to the app: check the shared files again, so a receipt or the data file
+     * deleted / renamed / edited by hand in the Files app is detected (never crashes; see SharedFilesRepository).
+     */
+    override fun onResume() {
+        super.onResume()
+        sharedFiles.refreshInBackground()
     }
 }

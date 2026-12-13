@@ -4,6 +4,12 @@
 
     <!-- No INTERNET permission: the whole backend is local (fake). Maps / WhatsApp open in other apps. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only Android 8-10 (receipts / data file in Download + Documents through plain files).
+         Android 11+ uses MediaStore for the app's own files: no storage permission at all. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"
+        tools:ignore="ScopedStorage" />
 
     <!-- Package visibility (Android 11+) for the Google Maps / WhatsApp deep links. -->
     <queries>
@@ -23,6 +29,7 @@
         android:name=".CourtPulseApp"
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
+        android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.StarRate
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
@@ -198,13 +199,31 @@ private fun DetailRow(label: String, value: String, ltr: Boolean = false, valueC
 // ───────────────────────────── 7. Booking success ─────────────────────────────
 
 @HiltViewModel
-class BookingSuccessViewModel @Inject constructor(savedState: SavedStateHandle, bookings: BookingRepository) : CpViewModel() {
+class BookingSuccessViewModel @Inject constructor(
+    savedState: SavedStateHandle,
+    bookings: BookingRepository,
+    private val files: com.courtpulse.app.data.storage.SharedFilesRepository,
+) : CpViewModel() {
     private val bookingId = savedState.toRoute<BookingSuccessRoute>().bookingId
     val booking: StateFlow<Booking?> = bookings.observeBooking(bookingId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun copied() = toast(R.string.copied)
     fun whatsappMissing() = toast(R.string.whatsapp_fallback)
+
+    /** Android 8-10 only: the old storage permission must be asked first. */
+    fun needsImagePermission() = files.needsPermission(com.courtpulse.app.domain.SharedKind.RECEIPT_IMAGE)
+
+    /** Receipt PNG -> Download/CourtPulse (shared storage: survives "Clear data" and uninstall). */
+    fun saveReceipt() {
+        val b = booking.value ?: return
+        action("receipt") {
+            val o = files.saveReceipt(b)
+            toast(o.messageRes(R.string.files_result_saved), o.count)
+        }
+    }
+
+    fun permissionDenied() = toast(R.string.files_result_permission)
 }
 
 @Composable
@@ -213,6 +232,9 @@ fun BookingSuccessScreen(onClose: () -> Unit, onMyBookings: () -> Unit, vm: Book
     val booking by vm.booking.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lang = LocalAppLanguage.current
+    val receiptPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) vm.saveReceipt() else vm.permissionDenied() }
     FullScreenBox {
         val b = booking
         if (b == null) {
@@ -258,6 +280,18 @@ fun BookingSuccessScreen(onClose: () -> Unit, onMyBookings: () -> Unit, vm: Book
                             iconTint = CpColors.Primary,
                         )
                     }
+                    CpButton(
+                        stringResource(R.string.success_save_receipt),
+                        {
+                            if (vm.needsImagePermission()) {
+                                receiptPermission.launch(com.courtpulse.app.data.storage.SharedStorage.LEGACY_PERMISSION)
+                            } else {
+                                vm.saveReceipt()
+                            }
+                        },
+                        Modifier.fillMaxWidth(), style = BtnStyle.Secondary, size = BtnSize.Sm,
+                        icon = Icons.Outlined.Download, iconTint = CpColors.Primary,
+                    )
                 }
                 CpCard(gap = CpSpacing.md) {
                     Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md), verticalAlignment = Alignment.CenterVertically) {

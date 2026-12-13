@@ -52,6 +52,7 @@ JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug testDebugUnitTest --co
 | 3 | Local-only features merged with server data | **POSTPONED until the user sends backend JSON samples** | — |
 | 6 | Retrofit/OkHttp, BuildConfig base URL, secure token, Remote repos behind flag | **POSTPONED until JSON samples** | — |
 | 7 | Final build/tests, review status/diff, commit `feat: multi-field, earnings, OTP gateway, API setup`, `git push origin main` | TODO | — |
+| M | MediaStore shared files (receipts in Download, editable data file in Documents) | DONE (build + tests green) | `feat: shared-storage receipts and editable data file (MediaStore)` |
 
 ### Phase 1 (DONE, `0f2b256`)
 
@@ -114,7 +115,17 @@ Retrofit + OkHttp, base URL in BuildConfig, secure token storage, unified errors
 Build + tests pass; review `git status` and `git diff --stat`; no secrets; commit `feat: multi-field, earnings, OTP gateway, API setup`; `git push origin main` (no force).
 **Note:** the push URL is `git@github-old:mahmoudaboarrab/CourtPulse.git` (SSH alias, differs from the fetch URL) — tell the user before pushing.
 
+### Phase M — MediaStore shared files (after Phase 5 push `79b187e`)
+
+Decisions (user delegated them): images = booking receipt PNGs in `Download/CourtPulse/CourtPulse_<code>.png`; data file = `Documents/CourtPulse/courtpulse_data.json` (language + favoriteCourtIds only). Edits import SAFE fields only; a bad edit changes nothing (rebuild button). After reinstall: optional one-time system picker (OpenDocument) to re-link the old file.
+
+Files: `domain/SharedFiles.kt` (TrackedFile, FileStateChecker), `domain/UserDataFile.kt` (UserDataCodec, ImportPlan), `domain/FileHints.kt` (hint steps + events), `data/storage/SharedStorage.kt` (AndroidSharedStorage: MediaStore Downloads API 29+, Files->Documents API 30+, legacy File API 26-29 for data / 26-28 images, IS_PENDING insert+cleanup), `data/storage/ReceiptRenderer.kt` (Canvas PNG), `data/storage/SharedFilesRepository.kt` (check on start/resume, import, debounced auto-sync, internal index `filesDir/shared_files_index.json` rebuilt via findOwn after Clear data), `ui/player/DeviceFiles.kt` (screen + VM). Wiring: `BackendModule` binds SharedStorage; manifest WRITE_EXTERNAL_STORAGE maxSdk 29 + requestLegacyExternalStorage; `MainActivity.onResume` -> `refreshInBackground()`; `DeviceFilesRoute` + Profile row "ملفاتي على الجهاز"; "احفظ صورة الإيصال" on booking success. Strings EN/AR (`files_*`, `receipt_*`, `success_save_receipt`, `profile_device_files`).
+
+Tests: `FileStateCheckerTest` (8), `UserDataCodecTest` (9), `FileHintsTest` (6), all green. Committed, NOT pushed.
+
 ## Not tested yet
+
+- Phase M: builds and pure tests pass, but no device test of: Clear data (index rebuilt via findOwn + favourites restored from the file), uninstall/reinstall (+ picking the old file), manual delete / rename / valid and invalid JSON edits, killed-mid-save IS_PENDING cleanup, API 26-29 legacy path + permission, Android 14 behaviour. No instrumented MediaStore test (no androidTest dir, no device).
 
 - No manual UI test on a device/emulator for: add-court confirm dialog, banned message, court picker, delete, cover, return to new court.
 - Migrations 4->5 and 5->6 not run on a database with old data (schemas 5.json / 6.json are generated and committed).

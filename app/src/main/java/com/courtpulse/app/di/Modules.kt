@@ -26,6 +26,8 @@ import com.courtpulse.app.data.fake.FakeNotificationRepository
 import com.courtpulse.app.data.fake.FakeOwnerRepository
 import com.courtpulse.app.data.fake.FakeRatingRepository
 import com.courtpulse.app.data.fake.FakeSettingsRepository
+import com.courtpulse.app.data.storage.AndroidSharedStorage
+import com.courtpulse.app.data.storage.SharedStorage
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.BookingRepository
 import com.courtpulse.app.domain.CourtRepository
@@ -118,4 +120,6 @@ abstract class BackendModule {
     @Binds abstract fun ratings(impl: FakeRatingRepository): RatingRepository
     @Binds abstract fun notifications(impl: FakeNotificationRepository): NotificationRepository
     @Binds abstract fun dev(impl: FakeDevRepository): DevRepository
+    /** Receipt images + the editable data file in shared storage (MediaStore). Device-only, not a backend. */
+    @Binds abstract fun sharedStorage(impl: AndroidSharedStorage): SharedStorage
 }

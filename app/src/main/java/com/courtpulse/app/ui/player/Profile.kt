@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.HighlightOff
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Language
@@ -207,6 +208,7 @@ fun ProfileScreen(
     onOwnerArea: () -> Unit,
     onTerms: () -> Unit,
     onDevTools: () -> Unit,
+    onDeviceFiles: () -> Unit,
     vm: ProfileViewModel = hiltViewModel(),
 ) {
     CollectMessages(vm)
@@ -268,6 +270,11 @@ fun ProfileScreen(
                 }
                 HDivider()
                 SettingsRow(Icons.Outlined.Description, stringResource(R.string.action_terms), onTerms) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = CpColors.OnSurfaceVariant, modifier = Modifier.size(20.dp))
+                }
+                HDivider()
+                // Receipts (Download) + editable settings file (Documents) in shared storage.
+                SettingsRow(Icons.Outlined.Folder, stringResource(R.string.profile_device_files), onDeviceFiles) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = CpColors.OnSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
                 if (BuildConfig.DEBUG) {

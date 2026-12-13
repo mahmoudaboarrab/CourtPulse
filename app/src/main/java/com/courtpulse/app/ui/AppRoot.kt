@@ -129,6 +129,7 @@ import kotlin.reflect.KClass
 @Serializable data object MyBookingsRoute
 @Serializable data object FavoritesRoute
 @Serializable data object ProfileRoute
+@Serializable data object DeviceFilesRoute
 @Serializable data object OwnerRoute
 
 @Serializable data class CourtRoute(val courtId: Long)
@@ -368,10 +369,12 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
                         onOwnerArea = { if (isOwner) goTab(OwnerRoute) },
                         onTerms = { nav.navigate(TermsRoute) },
                         onDevTools = { nav.navigate(DevToolsRoute) },
+                        onDeviceFiles = { nav.navigate(DeviceFilesRoute) },
                     )
                 }
                 composable<TermsRoute> { TermsScreen(onBack = back, onAccept = back) }
                 composable<DevToolsRoute> { DevToolsScreen(onBack = back) }
+                composable<DeviceFilesRoute> { com.courtpulse.app.ui.player.DeviceFilesScreen(onBack = back) }
             }
         }
         if (activeTab != null) {
