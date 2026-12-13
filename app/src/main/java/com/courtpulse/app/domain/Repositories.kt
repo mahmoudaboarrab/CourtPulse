@@ -86,7 +86,18 @@ interface BookingRepository {
 }
 
 interface OwnerRepository {
-    fun observeMyCourt(): Flow<Court?>
+    /** The signed-in owner's live courts (an owner may have several). */
+    fun observeMyCourts(): Flow<List<Court>>
+    /** One of the owner's courts; null if it isn't theirs or was deleted. */
+    fun observeMyCourt(courtId: Long): Flow<Court?>
+    /** Soft delete. Errors: COURT_HAS_UPCOMING_BOOKINGS (CONFIRMED bookings not ended yet, rule: [CourtRules.canDelete]). */
+    suspend fun deleteCourt(courtId: Long)
+    /** Upload photos (appended; max 5). Errors: PHOTOS_LIMIT. */
+    suspend fun addPhotos(courtId: Long, photos: List<String>)
+    /** Errors: PHOTOS_LIMIT (min 3), NOT_FOUND. */
+    suspend fun removePhoto(courtId: Long, photo: String)
+    /** The cover is the first photo. Errors: NOT_FOUND. */
+    suspend fun setCoverPhoto(courtId: Long, photo: String)
     /**
      * "سجّل ملعبك": adds a court that is live at once (no admin review). Any signed-in account may call it;
      * the first court turns the account into an owner (rule: [OwnerPromotion.decide]).
@@ -103,6 +114,7 @@ interface OwnerRepository {
     suspend fun confirmPaymentAndAttendance(bookingId: Long)
     suspend fun setSlotClosed(courtId: Long, date: LocalDate, slotId: Int, closed: Boolean)
     suspend fun setDayClosed(courtId: Long, date: LocalDate, closed: Boolean)
+    /** Details + hours only; photos have their own calls above. */
     suspend fun updateCourt(courtId: Long, edit: CourtEdit)
 }
 

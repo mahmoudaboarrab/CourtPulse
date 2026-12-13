@@ -90,6 +90,12 @@ import com.courtpulse.app.domain.isGoogleMapsLink
 import com.courtpulse.app.domain.maxCloseHour
 import com.courtpulse.app.domain.normalizeEgyptianMobile
 import com.courtpulse.app.ui.OwnerObjectionRoute
+import com.courtpulse.app.ui.OwnerBookingsRoute
+import com.courtpulse.app.ui.ManageSlotsRoute
+import com.courtpulse.app.ui.EditCourtRoute
+import com.courtpulse.app.ui.components.CpChip
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpDialog
 import com.courtpulse.app.ui.common.CpViewModel
@@ -162,10 +168,6 @@ import com.courtpulse.app.domain.NoShowReport
 
 // ───────────────────────────── Shared ─────────────────────────────
 
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun OwnerRepository.myCourtBookings(): Flow<List<Booking>> =
-    observeMyCourt().flatMapLatest { c -> if (c == null) flowOf(emptyList()) else observeCourtBookings(c.id) }
-
 @Composable
 private fun courtHeaderTitle(court: Court?): String {
     val lang = LocalAppLanguage.current
@@ -173,14 +175,23 @@ private fun courtHeaderTitle(court: Court?): String {
 }
 
 @Composable
-private fun NoCourtState() {
-    EmptyState(Icons.Outlined.Stadium, stringResource(R.string.owner_no_court_title), stringResource(R.string.owner_no_court_body))
+private fun NoCourtState(onAddCourt: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = CpSpacing.page),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CpSpacing.lg),
+    ) {
+        EmptyState(Icons.Outlined.Stadium, stringResource(R.string.owner_no_court_title), stringResource(R.string.owner_no_court_body))
+        CpButton(stringResource(R.string.owner_no_court_add), onAddCourt, icon = Icons.Outlined.Add)
+    }
 }
 
 // ───────────────────────────── 16. Owner dashboard ─────────────────────────────
 
 data class OwnerDashboardUi(
     val load: Load<Unit> = Load.Loading,
+    /** All of the owner's courts (picker); [court] is the selected one. */
+    val courts: List<Court> = emptyList(),
     val court: Court? = null,
     val stats: OwnerStats = OwnerStats(0, 0, 0, 0, 0),
     val bookings: List<Booking> = emptyList(),
@@ -188,23 +199,42 @@ data class OwnerDashboardUi(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class OwnerDashboardViewModel @Inject constructor(private val owner: OwnerRepository, courts: CourtRepository) : CpViewModel() {
+class OwnerDashboardViewModel @Inject constructor(
+    private val savedState: SavedStateHandle,
+    private val owner: OwnerRepository,
+    courts: CourtRepository,
+) : CpViewModel() {
     private val loader = Loader(viewModelScope) { courts.refresh() }
-    private val stats = owner.observeMyCourt().flatMapLatest { c ->
-        if (c == null) flowOf(OwnerStats(0, 0, 0, 0, 0)) else owner.observeStats(c.id)
+    private val myCourts = owner.observeMyCourts()
+    /** The selected court, else the first one (also right after the selected court was deleted). */
+    private val court: Flow<Court?> = combine(myCourts, savedState.getStateFlow<Long?>(KEY_COURT, null)) { list, id ->
+        list.firstOrNull { it.id == id } ?: list.firstOrNull()
     }
-    val ui: StateFlow<OwnerDashboardUi> = combine(loader.state, owner.observeMyCourt(), stats, owner.myCourtBookings()) { l, c, s, b ->
-        OwnerDashboardUi(l, c, s, b)
+    private val courtId = court.map { it?.id }.distinctUntilChanged()
+    private val stats = courtId.flatMapLatest { id -> if (id == null) flowOf(OwnerStats(0, 0, 0, 0, 0)) else owner.observeStats(id) }
+    private val bookings = courtId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else owner.observeCourtBookings(id) }
+    val ui: StateFlow<OwnerDashboardUi> = combine(loader.state, myCourts, court, stats, bookings) { l, all, c, s, b ->
+        OwnerDashboardUi(l, all, c, s, b)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OwnerDashboardUi())
 
+    fun select(courtId: Long) {
+        savedState[KEY_COURT] = courtId
+    }
+
     fun retry() = loader.reload()
+
+    companion object {
+        /** Saved-state key of the selected court; the add-court screen sets it to the new court on return. */
+        const val KEY_COURT = "owner_selected_court"
+    }
 }
 
 @Composable
 fun OwnerDashboardScreen(
-    onBookings: () -> Unit,
-    onSlots: () -> Unit,
-    onEditCourt: () -> Unit,
+    onBookings: (courtId: Long) -> Unit,
+    onSlots: (courtId: Long) -> Unit,
+    onEditCourt: (courtId: Long) -> Unit,
+    onAddCourt: () -> Unit,
     onObjection: (Long) -> Unit,
     vm: OwnerDashboardViewModel = hiltViewModel(),
 ) {
@@ -213,6 +243,7 @@ fun OwnerDashboardScreen(
     val lang = LocalAppLanguage.current
     val now = LocalNow.current
     val today = TimeUtils.today(now)
+    val court = ui.court
 
     Column(Modifier.fillMaxSize().background(CpColors.Surface).verticalScroll(rememberScrollState())) {
         TabHeader(stringResource(R.string.owner_dashboard), overline = courtHeaderTitle(ui.court).ifBlank { null })
@@ -227,11 +258,17 @@ fun OwnerDashboardScreen(
                 }
                 Skeleton(Modifier.fillMaxWidth().height(180.dp))
             }
-            ui.court == null -> NoCourtState()
+            court == null -> NoCourtState(onAddCourt)
             else -> Column(
                 Modifier.padding(start = CpSpacing.page, end = CpSpacing.page, bottom = CpSpacing.xl),
                 verticalArrangement = Arrangement.spacedBy(CpSpacing.lg),
             ) {
+                // Court picker: stats, bookings and actions below are for the selected court only.
+                if (ui.courts.size > 1) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
+                        items(ui.courts, key = { it.id }) { c -> CpChip(c.displayName(lang), c.id == court.id, { vm.select(c.id) }) }
+                    }
+                }
                 // Stats 2×2
                 val s = ui.stats
                 Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
@@ -273,16 +310,17 @@ fun OwnerDashboardScreen(
 
                 // Quick actions
                 Text(stringResource(R.string.owner_actions), style = CpTheme.type.titleLg, color = CpColors.OnSurface)
-                ActionRow(Icons.Outlined.QrCodeScanner, stringResource(R.string.owner_action_bookings), stringResource(R.string.owner_action_bookings_body), onBookings)
-                ActionRow(Icons.Outlined.Schedule, stringResource(R.string.owner_action_slots), stringResource(R.string.owner_action_slots_body), onSlots)
-                ActionRow(Icons.Outlined.EditNote, stringResource(R.string.owner_action_edit), stringResource(R.string.owner_action_edit_body), onEditCourt)
+                ActionRow(Icons.Outlined.QrCodeScanner, stringResource(R.string.owner_action_bookings), stringResource(R.string.owner_action_bookings_body)) { onBookings(court.id) }
+                ActionRow(Icons.Outlined.Schedule, stringResource(R.string.owner_action_slots), stringResource(R.string.owner_action_slots_body)) { onSlots(court.id) }
+                ActionRow(Icons.Outlined.EditNote, stringResource(R.string.owner_action_edit), stringResource(R.string.owner_action_edit_body)) { onEditCourt(court.id) }
+                ActionRow(Icons.Outlined.Add, stringResource(R.string.owner_action_add), stringResource(R.string.owner_action_add_body), onAddCourt)
 
                 // Today
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.owner_today), style = CpTheme.type.titleLg, color = CpColors.OnSurface)
                     Text(
                         stringResource(R.string.owner_view_all), style = CpTheme.type.labelMd, color = CpColors.Primary,
-                        modifier = Modifier.clip(CpShapes.sm).clickable(onClick = onBookings).padding(CpSpacing.xs),
+                        modifier = Modifier.clip(CpShapes.sm).clickable { onBookings(court.id) }.padding(CpSpacing.xs),
                     )
                 }
                 val todays = ui.bookings.filter { it.date == today && it.status != BookingStatus.CANCELLED }.sortedBy { it.slotId }
@@ -293,7 +331,7 @@ fun OwnerDashboardScreen(
                         todays.forEachIndexed { i, b ->
                             if (i > 0) HDivider()
                             Row(
-                                Modifier.fillMaxWidth().clickable(onClick = onBookings).padding(CpSpacing.md),
+                                Modifier.fillMaxWidth().clickable { onBookings(court.id) }.padding(CpSpacing.md),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(CpSpacing.md),
                             ) {
@@ -341,13 +379,15 @@ private fun ActionRow(icon: ImageVector, title: String, body: String, onClick: (
 
 @HiltViewModel
 class OwnerBookingsViewModel @Inject constructor(
+    savedState: SavedStateHandle,
     private val owner: OwnerRepository,
     private val noShows: NoShowRepository,
     courts: CourtRepository,
 ) : CpViewModel() {
     private val loader = Loader(viewModelScope) { courts.refresh() }
-    val court: StateFlow<Court?> = owner.observeMyCourt().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    val bookings: StateFlow<Load<List<Booking>>> = combine(loader.state, owner.myCourtBookings()) { l, b ->
+    private val courtId = savedState.toRoute<OwnerBookingsRoute>().courtId
+    val court: StateFlow<Court?> = owner.observeMyCourt(courtId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val bookings: StateFlow<Load<List<Booking>>> = combine(loader.state, owner.observeCourtBookings(courtId)) { l, b ->
         when (l) {
             Load.Loading -> Load.Loading
             Load.Failed -> Load.Failed
@@ -365,7 +405,7 @@ class OwnerBookingsViewModel @Inject constructor(
     @OptIn(FlowPreview::class)
     val results: StateFlow<List<Booking>?> = combine(
         _query.debounce { if (it.isEmpty()) 0L else 250L },
-        owner.myCourtBookings(),
+        owner.observeCourtBookings(courtId),
     ) { q, all ->
         if (q.isEmpty()) null
         else all.filter { matchesBookingCode(it.code, q) }.sortedWith(compareByDescending<Booking> { it.date }.thenBy { it.slotId })
@@ -585,6 +625,7 @@ private fun OwnerBookingCard(
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ManageSlotsViewModel @Inject constructor(
+    savedState: SavedStateHandle,
     private val owner: OwnerRepository,
     courts: CourtRepository,
     clock: AppClock,
@@ -593,8 +634,9 @@ class ManageSlotsViewModel @Inject constructor(
     val days: List<LocalDate> = (0 until TimeUtils.BOOKING_DAYS_AHEAD).map { today.plusDays(it.toLong()) }
     private val _day = MutableStateFlow(today)
     val day: StateFlow<LocalDate> = _day.asStateFlow()
-    val court: StateFlow<Court?> = owner.observeMyCourt().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    val slots: StateFlow<List<Slot>?> = combine(owner.observeMyCourt(), _day) { c, d -> c to d }
+    private val courtId = savedState.toRoute<ManageSlotsRoute>().courtId
+    val court: StateFlow<Court?> = owner.observeMyCourt(courtId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val slots: StateFlow<List<Slot>?> = combine(owner.observeMyCourt(courtId), _day) { c, d -> c to d }
         .flatMapLatest { (c, d) -> if (c == null) flowOf(null) else courts.observeSlots(c.id, d) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -758,17 +800,19 @@ data class EditCourtForm(
     /** Slot ids: close > 24 means after midnight. */
     val openHour: Int = 16,
     val closeHour: Int = 26,
-    val photos: List<String> = emptyList(),
     val showErrors: Boolean = false,
 ) {
     val priceInt get() = price.toIntOrNull()?.takeIf { it > 0 }
     val mapsError get() = !isGoogleMapsLink(mapsLink)
-    val valid get() = name.isNotBlank() && priceInt != null && photos.size in 3..5 && !mapsError
+    val valid get() = name.isNotBlank() && priceInt != null && !mapsError
 }
 
 @HiltViewModel
-class EditCourtViewModel @Inject constructor(private val owner: OwnerRepository) : CpViewModel() {
-    val court: StateFlow<Court?> = owner.observeMyCourt().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+class EditCourtViewModel @Inject constructor(savedState: SavedStateHandle, private val owner: OwnerRepository) : CpViewModel() {
+    private val courtId = savedState.toRoute<EditCourtRoute>().courtId
+    val court: StateFlow<Court?> = owner.observeMyCourt(courtId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private val _deleted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val deleted: SharedFlow<Unit> = _deleted.asSharedFlow()
     private val _form = MutableStateFlow<EditCourtForm?>(null)
     val form: StateFlow<EditCourtForm?> = _form.asStateFlow()
     private val _saved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -779,23 +823,43 @@ class EditCourtViewModel @Inject constructor(private val owner: OwnerRepository)
         _form.value = EditCourtForm(
             c.name, mapsUrl(c.lat, c.lng), c.surface, c.pricePerHour.toString(), c.hasLight, c.hasShower, c.hasParking,
             c.hasCafeteria, c.openHour, if (c.closeHour <= c.openHour) c.closeHour + 24 else c.closeHour,
-            c.photos,
         )
     }
 
     fun update(f: (EditCourtForm) -> EditCourtForm) = _form.update { it?.let(f) }
     fun setOpen(h: Int) = update { it.copy(openHour = h, closeHour = it.closeHour.coerceIn(h + 1, maxCloseHour(h))) }
     fun setClose(h: Int) = update { it.copy(closeHour = h.coerceIn(it.openHour + 1, maxCloseHour(it.openHour))) }
-    fun addPhotos(uris: List<String>) = update { it.copy(photos = (it.photos + uris).distinct().take(5)) }
-    fun removePhoto(p: String) = update { it.copy(photos = it.photos - p) }
-    fun samplePhotos() = addPhotos(listOf("court_4_1", "court_5_2", "court_6_3"))
+    // Photos are saved at once, one call each (the backend has upload / delete / set-cover endpoints), not with "save".
+    fun addPhotos(uris: List<String>) {
+        if (uris.isEmpty()) return
+        action("photos") { owner.addPhotos(courtId, uris) }
+    }
+
+    fun removePhoto(p: String) = action("photos") { owner.removePhoto(courtId, p) }
+
+    fun setCover(p: String) = action("photos") {
+        owner.setCoverPhoto(courtId, p)
+        toast(R.string.edit_cover_set)
+    }
+
+    fun samplePhotos() {
+        val have = court.value?.photos.orEmpty()
+        addPhotos(listOf("court_4_1", "court_5_2", "court_6_3").filter { it !in have }.take(5 - have.size))
+    }
+
+    /** Blocked by the repository while CONFIRMED bookings have not ended (COURT_HAS_UPCOMING_BOOKINGS). */
+    fun delete() = action("delete") {
+        owner.deleteCourt(courtId)
+        toast(R.string.edit_deleted)
+        _deleted.emit(Unit)
+    }
 
     fun save() {
         val f = _form.value ?: return
         val c = court.value ?: return
         if (!f.valid) {
             update { it.copy(showErrors = true) }
-            toast(if (f.photos.size !in 3..5) R.string.apply_err_photos else R.string.err_validation)
+            toast(R.string.err_validation)
             return
         }
         action("save") {
@@ -803,7 +867,7 @@ class EditCourtViewModel @Inject constructor(private val owner: OwnerRepository)
                 c.id,
                 CourtEdit(
                     f.name.trim(), f.mapsLink.trim(), f.surface, f.priceInt!!, f.light, f.shower, f.parking, f.cafeteria,
-                    f.openHour, f.closeHour, f.photos,
+                    f.openHour, f.closeHour,
                 ),
             )
             toast(R.string.edit_saved)
@@ -813,7 +877,7 @@ class EditCourtViewModel @Inject constructor(private val owner: OwnerRepository)
 }
 
 @Composable
-fun EditCourtScreen(onBack: () -> Unit, vm: EditCourtViewModel = hiltViewModel()) {
+fun EditCourtScreen(onBack: () -> Unit, onDeleted: () -> Unit, vm: EditCourtViewModel = hiltViewModel()) {
     CollectMessages(vm)
     val court by vm.court.collectAsStateWithLifecycle()
     val form by vm.form.collectAsStateWithLifecycle()
@@ -821,6 +885,8 @@ fun EditCourtScreen(onBack: () -> Unit, vm: EditCourtViewModel = hiltViewModel()
     val c = court
     LaunchedEffect(c?.id) { if (c != null) vm.prefill(c) }
     LaunchedEffect(vm) { vm.saved.collect { onBack() } }
+    LaunchedEffect(vm) { vm.deleted.collect { onDeleted() } }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     FullScreenBox {
         Column(Modifier.fillMaxSize()) {
@@ -839,7 +905,7 @@ fun EditCourtScreen(onBack: () -> Unit, vm: EditCourtViewModel = hiltViewModel()
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(CpSpacing.page),
                 verticalArrangement = Arrangement.spacedBy(CpSpacing.lg),
             ) {
-                PhotosEditor(f.photos, f.showErrors && f.photos.size !in 3..5, vm::addPhotos, vm::removePhoto, vm::samplePhotos)
+                PhotosEditor(c?.photos.orEmpty(), false, vm::addPhotos, vm::removePhoto, vm::samplePhotos, onSetCover = vm::setCover)
                 CpTextField(
                     f.name, { v -> vm.update { it.copy(name = v.take(60)) } }, Modifier.fillMaxWidth(),
                     label = stringResource(R.string.apply_court_name), isError = f.showErrors && f.name.isBlank(),
@@ -880,10 +946,24 @@ fun EditCourtScreen(onBack: () -> Unit, vm: EditCourtViewModel = hiltViewModel()
                     onParking = { v -> vm.update { it.copy(parking = v) } },
                     onCafeteria = { v -> vm.update { it.copy(cafeteria = v) } },
                 )
+                CpButton(
+                    stringResource(R.string.edit_delete), { confirmDelete = true }, Modifier.fillMaxWidth(),
+                    style = BtnStyle.OutlineDanger, loading = busy == "delete",
+                )
             }
             BottomBar {
                 CpButton(stringResource(R.string.edit_save), vm::save, Modifier.weight(1f), loading = busy == "save")
             }
+        }
+    }
+
+    if (confirmDelete) {
+        CpDialog(stringResource(R.string.edit_delete_title), { confirmDelete = false }, body = stringResource(R.string.edit_delete_body)) {
+            CpButton(
+                stringResource(R.string.edit_delete_confirm), { confirmDelete = false; vm.delete() }, Modifier.fillMaxWidth(),
+                style = BtnStyle.Danger,
+            )
+            CpButton(stringResource(R.string.action_cancel), { confirmDelete = false }, Modifier.fillMaxWidth(), style = BtnStyle.Secondary)
         }
     }
 }

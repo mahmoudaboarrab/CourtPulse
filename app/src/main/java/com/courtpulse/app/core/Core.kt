@@ -137,6 +137,10 @@ enum class ErrorCode {
     BANNED_CANNOT_ADD_COURT,
     /** The first court would cancel the account's upcoming player bookings: the user must confirm first. */
     CONFIRM_CANCEL_PLAYER_BOOKINGS,
+    /** A court keeps 3 to 5 photos. */
+    PHOTOS_LIMIT,
+    /** A court with CONFIRMED bookings that have not ended yet can't be deleted. */
+    COURT_HAS_UPCOMING_BOOKINGS,
 
     // ── Auth (e-mail + password + e-mail OTP) ──
     INVALID_EMAIL_FORMAT,

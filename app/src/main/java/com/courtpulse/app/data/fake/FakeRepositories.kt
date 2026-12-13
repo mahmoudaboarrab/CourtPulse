@@ -191,7 +191,7 @@ class FakeAuthRepository @Inject constructor(
         db.withTransaction {
             db.users().update(u.copy(phone = normalized))
             // Sync: the court phone always mirrors the owner's account phone.
-            db.courts().firstOwnedBy(u.id)?.let { c -> if (c.phone != normalized) db.courts().update(c.copy(phone = normalized)) }
+            db.courts().ownedBy(u.id).forEach { c -> if (c.phone != normalized) db.courts().update(c.copy(phone = normalized)) }
         }
     }
 
@@ -288,7 +288,7 @@ class FakeBookingRepository @Inject constructor(
         val user = session.requirePlayer()
         if (user.toDomain().isBanned(clock.now())) err(ErrorCode.BANNED)
         network.call()
-        val court = db.courts().get(courtId)?.toDomain() ?: err(ErrorCode.NOT_FOUND)
+        val court = db.courts().get(courtId)?.takeIf { it.deletedAt == null }?.toDomain() ?: err(ErrorCode.NOT_FOUND)
         if (slotId !in court.slotIds) err(ErrorCode.VALIDATION)
         if (date.isAfter(TimeUtils.today(clock.now()).plusDays(TimeUtils.BOOKING_DAYS_AHEAD - 1L))) err(ErrorCode.VALIDATION)
         val startAt = TimeUtils.slotStart(date, slotId)
@@ -383,8 +383,48 @@ class FakeOwnerRepository @Inject constructor(
     private val notifications: NotificationRepository,
     private val texts: Texts,
 ) : OwnerRepository {
-    override fun observeMyCourt(): Flow<Court?> = session.userId.flatMapLatest { id ->
-        if (id == null) flowOf(null) else db.courts().observeFirstOwnedBy(id).map { it?.toDomain() }
+    override fun observeMyCourts(): Flow<List<Court>> = session.userId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList()) else db.courts().observeOwnedBy(id).map { list -> list.map { it.toDomain() } }
+    }
+
+    override fun observeMyCourt(courtId: Long): Flow<Court?> = observeMyCourts().map { list -> list.firstOrNull { it.id == courtId } }
+
+    override suspend fun deleteCourt(courtId: Long) {
+        val uid = session.requireUserId()
+        requireOwnerOf(courtId)
+        checkCanDelete(courtId)
+        network.call()
+        val now = clock.now()
+        db.withTransaction {
+            // Re-checked inside the transaction: a booking made meanwhile still blocks the delete.
+            checkCanDelete(courtId)
+            val c = requireOwnerOf(courtId)
+            db.courts().update(c.copy(deletedAt = now))
+            db.noShows().log(EventLogEntity(userId = uid, bookingId = null, type = "COURT_DELETED", details = "$courtId", at = now))
+        }
+    }
+
+    private suspend fun checkCanDelete(courtId: Long) {
+        val confirmed = db.bookings().confirmedForCourt(courtId).map { BookingStatus.valueOf(it.status) to it.startAt }
+        if (!com.courtpulse.app.domain.CourtRules.canDelete(confirmed, clock.now())) err(ErrorCode.COURT_HAS_UPCOMING_BOOKINGS)
+    }
+
+    // Photos are changed one by one (the backend has upload / delete / set-cover endpoints). Cover = first photo.
+    override suspend fun addPhotos(courtId: Long, photos: List<String>) =
+        editPhotos(courtId) { com.courtpulse.app.domain.CourtRules.addPhotos(it, photos) }
+
+    override suspend fun removePhoto(courtId: Long, photo: String) =
+        editPhotos(courtId) { com.courtpulse.app.domain.CourtRules.removePhoto(it, photo) }
+
+    override suspend fun setCoverPhoto(courtId: Long, photo: String) =
+        editPhotos(courtId) { com.courtpulse.app.domain.CourtRules.setCover(it, photo) }
+
+    private suspend fun editPhotos(courtId: Long, change: (List<String>) -> List<String>) {
+        val current = requireOwnerOf(courtId).photos.split('|').filter { it.isNotBlank() }
+        val next = change(current)
+        network.call()
+        val c = requireOwnerOf(courtId)
+        db.courts().update(c.copy(photos = next.joinPhotos()))
     }
 
     override suspend fun upcomingPlayerBookingsCount(): Int =
@@ -474,7 +514,7 @@ class FakeOwnerRepository @Inject constructor(
 
     private suspend fun requireOwnerOf(courtId: Long): CourtEntity {
         val uid = session.requireUserId()
-        val c = db.courts().get(courtId) ?: err(ErrorCode.NOT_FOUND)
+        val c = db.courts().get(courtId)?.takeIf { it.deletedAt == null } ?: err(ErrorCode.NOT_FOUND)
         if (c.ownerId != uid) err(ErrorCode.INVALID_STATE)
         return c
     }
@@ -544,7 +584,6 @@ class FakeOwnerRepository @Inject constructor(
                 surface = edit.surface.name, pricePerHour = edit.pricePerHour,
                 hasLight = edit.hasLight, hasShower = edit.hasShower, hasParking = edit.hasParking, hasCafeteria = edit.hasCafeteria,
                 openHour = edit.openHour, closeHour = edit.closeHour, workingHoursText = null,
-                photos = edit.photos.ifEmpty { c.photos.split('|') }.joinPhotos(),
             ),
         )
     }
@@ -799,7 +838,7 @@ class FakeDevRepository @Inject constructor(
     /** Next CONFIRMED booking of the active user (as player or as owner), else any. */
     private suspend fun nextBooking() = store.current().userId?.let { uid ->
         db.bookings().nextUpcomingForPlayer(uid, clock.now())
-            ?: db.courts().firstOwnedBy(uid)?.let { db.bookings().nextUpcomingForCourt(it.id, clock.now()) }
+            ?: db.courts().ownedBy(uid).mapNotNull { db.bookings().nextUpcomingForCourt(it.id, clock.now()) }.minByOrNull { it.startAt }
     } ?: db.bookings().nextUpcoming(clock.now())
 
     override suspend fun setSimulateNetworkError(enabled: Boolean) { store.setSimulateNetworkError(enabled) }

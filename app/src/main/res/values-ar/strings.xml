@@ -85,7 +85,7 @@
     <!-- Tabs -->
     <string name="tab_home">الرئيسية</string>
     <string name="tab_bookings">حجوزاتي</string>
-    <string name="tab_owner">ملعبي</string>
+    <string name="tab_owner">ملاعبي</string>
     <string name="tab_favorites">المفضلة</string>
     <string name="tab_profile">بروفايل</string>
 
@@ -144,4 +144,18 @@
     <string name="add_court_cancel_body">إضافة ملعب هتحوّل حسابك لحساب صاحب ملعب، وحجوزاتك الجاية كلاعب (%1$d) هتتلغي مجاناً والمواعيد هتتفتح لغيرك.</string>
     <string name="add_court_cancel_confirm">إلغاء الحجوزات وإضافة الملعب</string>
     <string name="add_court_cancel_keep">خلّي حجوزاتي</string>
+
+    <!-- صاحب الملعب: أكتر من ملعب -->
+    <string name="err_court_has_bookings">الملعب ده عليه حجوزات مؤكدة لسه مخلصتش. استنى لما تخلص أو تتلغي وبعدين احذفه.</string>
+    <string name="owner_action_add">إضافة ملعب تاني</string>
+    <string name="owner_action_add_body">كل ملعب ليه حجوزاته ومواعيده وإحصائياته.</string>
+    <string name="owner_no_court_add">ضيف ملعب</string>
+    <string name="photo_cover">الغلاف</string>
+    <string name="cd_set_cover">خلّيها صورة الغلاف</string>
+    <string name="edit_cover_set">اتغيرت صورة الغلاف</string>
+    <string name="edit_delete">حذف الملعب</string>
+    <string name="edit_delete_title">تحذف الملعب ده؟</string>
+    <string name="edit_delete_body">اللاعيبة مش هيشوفوه ولا هيقدروا يحجزوه تاني. الحجوزات القديمة هتفضل في السجل.</string>
+    <string name="edit_delete_confirm">احذف</string>
+    <string name="edit_deleted">تم حذف الملعب</string>
 </resources>

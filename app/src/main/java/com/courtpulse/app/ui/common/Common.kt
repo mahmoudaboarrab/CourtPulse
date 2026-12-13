@@ -105,6 +105,8 @@ fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.PHONE_MISSING_FOR_VENUE -> R.string.err_phone_required
     ErrorCode.BANNED_CANNOT_ADD_COURT -> R.string.err_banned_add_court
     ErrorCode.CONFIRM_CANCEL_PLAYER_BOOKINGS -> R.string.err_confirm_cancel_bookings
+    ErrorCode.PHOTOS_LIMIT -> R.string.apply_err_photos
+    ErrorCode.COURT_HAS_UPCOMING_BOOKINGS -> R.string.err_court_has_bookings
     ErrorCode.INVALID_EMAIL_FORMAT -> R.string.err_invalid_email
     ErrorCode.EMAIL_ALREADY_EXISTS -> R.string.err_email_exists
     ErrorCode.WEAK_PASSWORD -> R.string.err_weak_password

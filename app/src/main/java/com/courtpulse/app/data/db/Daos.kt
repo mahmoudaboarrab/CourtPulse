@@ -61,16 +61,18 @@ interface CourtDao {
     @Query("SELECT * FROM courts WHERE id = :id")
     fun observe(id: Long): Flow<CourtEntity?>
 
-    @Query("SELECT * FROM courts ORDER BY id")
+    /** Live courts only (players never see deleted ones). */
+    @Query("SELECT * FROM courts WHERE deletedAt IS NULL ORDER BY id")
     fun observeAll(): Flow<List<CourtEntity>>
 
-    @Query("SELECT * FROM courts WHERE ownerId = :ownerId ORDER BY id LIMIT 1")
-    fun observeFirstOwnedBy(ownerId: String): Flow<CourtEntity?>
+    /** An owner's live courts, oldest first. */
+    @Query("SELECT * FROM courts WHERE ownerId = :ownerId AND deletedAt IS NULL ORDER BY id")
+    fun observeOwnedBy(ownerId: String): Flow<List<CourtEntity>>
 
-    @Query("SELECT * FROM courts WHERE ownerId = :ownerId ORDER BY id LIMIT 1")
-    suspend fun firstOwnedBy(ownerId: String): CourtEntity?
+    @Query("SELECT * FROM courts WHERE ownerId = :ownerId AND deletedAt IS NULL ORDER BY id")
+    suspend fun ownedBy(ownerId: String): List<CourtEntity>
 
-    @Query("SELECT c.* FROM courts c INNER JOIN favorites f ON f.courtId = c.id WHERE f.userId = :userId ORDER BY f.createdAt DESC")
+    @Query("SELECT c.* FROM courts c INNER JOIN favorites f ON f.courtId = c.id WHERE f.userId = :userId AND c.deletedAt IS NULL ORDER BY f.createdAt DESC")
     fun observeFavorites(userId: String): Flow<List<CourtEntity>>
 
     @Query("SELECT courtId FROM favorites WHERE userId = :userId")
@@ -151,6 +153,9 @@ interface BookingDao {
 
     @Query("SELECT * FROM bookings WHERE status = 'CONFIRMED' AND courtId = :courtId AND startAt > :now ORDER BY startAt LIMIT 1")
     suspend fun nextUpcomingForCourt(courtId: Long, now: Long): BookingEntity?
+
+    @Query("SELECT * FROM bookings WHERE status = 'CONFIRMED' AND courtId = :courtId")
+    suspend fun confirmedForCourt(courtId: Long): List<BookingEntity>
 
     @Query("SELECT * FROM bookings WHERE status = 'CONFIRMED' AND playerId = :playerId AND startAt > :now ORDER BY startAt LIMIT 1")
     suspend fun nextUpcomingForPlayer(playerId: String, now: Long): BookingEntity?

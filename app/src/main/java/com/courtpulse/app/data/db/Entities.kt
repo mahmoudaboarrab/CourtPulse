@@ -76,6 +76,8 @@ data class CourtEntity(
     val ratingSum: Int,
     val ratingCount: Int,
     val workingHoursText: String?,
+    /** Soft delete by the owner (null = live). Deleted courts are hidden from players and from the owner's list. */
+    val deletedAt: Long? = null,
 )
 
 /**

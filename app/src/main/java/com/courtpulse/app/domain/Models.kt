@@ -186,7 +186,6 @@ data class CourtEdit(
     /** Slot ids: close > 24 means after midnight (16 -> 26 = 16:00 - 02:00). */
     val openHour: Int,
     val closeHour: Int,
-    val photos: List<String>,
 )
 
 data class LogEntry(val type: String, val details: String?, val at: Long)

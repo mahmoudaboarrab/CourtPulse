@@ -91,6 +91,7 @@ import com.courtpulse.app.ui.owner.EditCourtScreen
 import com.courtpulse.app.ui.owner.ManageSlotsScreen
 import com.courtpulse.app.ui.owner.OwnerBookingsScreen
 import com.courtpulse.app.ui.owner.OwnerDashboardScreen
+import com.courtpulse.app.ui.owner.OwnerDashboardViewModel
 import com.courtpulse.app.ui.owner.OwnerObjectionScreen
 import com.courtpulse.app.ui.player.AddCourtScreen
 import com.courtpulse.app.ui.player.BannedScreen
@@ -136,9 +137,9 @@ import kotlin.reflect.KClass
 @Serializable data class RateRoute(val bookingId: Long)
 @Serializable data class ObjectionRoute(val bookingId: Long)
 @Serializable data object AddCourtRoute
-@Serializable data object OwnerBookingsRoute
-@Serializable data object ManageSlotsRoute
-@Serializable data object EditCourtRoute
+@Serializable data class OwnerBookingsRoute(val courtId: Long)
+@Serializable data class ManageSlotsRoute(val courtId: Long)
+@Serializable data class EditCourtRoute(val courtId: Long)
 @Serializable data class OwnerObjectionRoute(val bookingId: Long)
 
 private data class Tab(
@@ -329,14 +330,13 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
                     composable<BookingSuccessRoute> { BookingSuccessScreen(onClose = back, onMyBookings = { goTab(MyBookingsRoute) }) }
                     composable<RateRoute> { RateScreen(onBack = back) }
                     composable<ObjectionRoute> { ObjectionScreen(onBack = back) }
-                    // The first court flips the role and AppRoot swaps to the owner graph by itself.
-                    composable<AddCourtRoute> { AddCourtScreen(onBack = back, onAdded = { back() }) }
                 } else {
                     composable<OwnerRoute> {
                         OwnerDashboardScreen(
-                            onBookings = { nav.navigate(OwnerBookingsRoute) },
-                            onSlots = { nav.navigate(ManageSlotsRoute) },
-                            onEditCourt = { nav.navigate(EditCourtRoute) },
+                            onBookings = { nav.navigate(OwnerBookingsRoute(it)) },
+                            onSlots = { nav.navigate(ManageSlotsRoute(it)) },
+                            onEditCourt = { nav.navigate(EditCourtRoute(it)) },
+                            onAddCourt = { nav.navigate(AddCourtRoute) },
                             onObjection = { nav.navigate(OwnerObjectionRoute(it)) },
                         )
                     }
@@ -344,14 +344,27 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
                         OwnerBookingsScreen(onBack = back, onObjection = { nav.navigate(OwnerObjectionRoute(it)) })
                     }
                     composable<ManageSlotsRoute> { ManageSlotsScreen(onBack = back) }
-                    composable<EditCourtRoute> { EditCourtScreen(onBack = back) }
+                    composable<EditCourtRoute> {
+                        EditCourtScreen(onBack = back, onDeleted = { if (!nav.popBackStack<OwnerRoute>(inclusive = false)) goTab(OwnerRoute) })
+                    }
                     composable<OwnerObjectionRoute> { OwnerObjectionScreen(onBack = back) }
+                }
+                // "سجّل ملعبك" opens the form directly, for players and owners. A player's first court flips the role
+                // and AppRoot swaps to the owner graph by itself; an owner returns to the dashboard on the new court.
+                composable<AddCourtRoute> {
+                    AddCourtScreen(
+                        onBack = back,
+                        onAdded = { id ->
+                            nav.previousBackStackEntry?.savedStateHandle?.set(OwnerDashboardViewModel.KEY_COURT, id)
+                            back()
+                        },
+                    )
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(
                         onToggleLanguage = vm::toggleLanguage,
                         onLogout = vm::logout,
-                        onAddCourt = { if (!isOwner) nav.navigate(AddCourtRoute) },
+                        onAddCourt = { nav.navigate(AddCourtRoute) },
                         onOwnerArea = { if (isOwner) goTab(OwnerRoute) },
                         onTerms = { nav.navigate(TermsRoute) },
                         onDevTools = { nav.navigate(DevToolsRoute) },
@@ -367,7 +380,7 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
     }
 }
 
-/** Owner: "My court" + Profile only. Player: Home, Bookings, Favorites, Profile. */
+/** Owner: "My courts" + Profile only. Player: Home, Bookings, Favorites, Profile. */
 private fun buildTabs(isOwner: Boolean): List<Tab> {
     val profile = Tab(ProfileRoute, R.string.tab_profile, Icons.Outlined.Person, Icons.Filled.Person, listOf(ProfileRoute::class))
     return if (isOwner) {

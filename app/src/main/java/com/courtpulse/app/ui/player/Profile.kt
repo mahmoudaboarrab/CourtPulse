@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.LocalParking
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shower
 import androidx.compose.material.icons.outlined.Stadium
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.WbIncandescent
@@ -540,6 +541,8 @@ fun PhotosEditor(
     onAdd: (List<String>) -> Unit,
     onRemove: (String) -> Unit,
     onSample: () -> Unit,
+    /** Edit screen only: the first photo is the cover, the others get a "set as cover" button. */
+    onSetCover: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val remaining = (5 - photos.size).coerceAtLeast(0)
@@ -576,7 +579,7 @@ fun PhotosEditor(
         }
         if (photos.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                photos.forEach { p ->
+                photos.forEachIndexed { i, p ->
                     Box(Modifier.size(88.dp)) {
                         CourtImage(p, null, Modifier.size(88.dp).clip(CpShapes.md))
                         CpIconButton(
@@ -584,6 +587,21 @@ fun PhotosEditor(
                             Modifier.align(Alignment.TopEnd).padding(4.dp), size = 26.dp, iconSize = 16.dp,
                             container = CpColors.Surface.copy(alpha = 0.85f),
                         )
+                        if (onSetCover != null) {
+                            if (i == 0) {
+                                Text(
+                                    stringResource(R.string.photo_cover), style = CpTheme.type.labelSm, color = CpColors.OnPrimary,
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).clip(CpShapes.sm)
+                                        .background(CpColors.Primary).padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            } else {
+                                CpIconButton(
+                                    Icons.Outlined.Star, stringResource(R.string.cd_set_cover), { onSetCover(p) },
+                                    Modifier.align(Alignment.BottomStart).padding(4.dp), size = 26.dp, iconSize = 16.dp,
+                                    container = CpColors.Surface.copy(alpha = 0.85f),
+                                )
+                            }
+                        }
                     }
                 }
             }

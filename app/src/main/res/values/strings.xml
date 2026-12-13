@@ -85,7 +85,7 @@
     <!-- Tabs -->
     <string name="tab_home">Home</string>
     <string name="tab_bookings">My bookings</string>
-    <string name="tab_owner">My court</string>
+    <string name="tab_owner">My courts</string>
     <string name="tab_favorites">Favorites</string>
     <string name="tab_profile">Profile</string>
 
@@ -144,4 +144,18 @@
     <string name="add_court_cancel_body">Adding a court turns your account into a court-owner account. Your upcoming player bookings (%1$d) will be cancelled for free and the slots released.</string>
     <string name="add_court_cancel_confirm">Cancel bookings &amp; add court</string>
     <string name="add_court_cancel_keep">Keep my bookings</string>
+
+    <!-- Owner: several courts -->
+    <string name="err_court_has_bookings">This court has confirmed bookings that haven\'t ended yet. Wait until they end or are cancelled, then delete it.</string>
+    <string name="owner_action_add">Add another court</string>
+    <string name="owner_action_add_body">Each court has its own bookings, slots and stats.</string>
+    <string name="owner_no_court_add">Add a court</string>
+    <string name="photo_cover">Cover</string>
+    <string name="cd_set_cover">Set as cover photo</string>
+    <string name="edit_cover_set">Cover photo updated</string>
+    <string name="edit_delete">Delete court</string>
+    <string name="edit_delete_title">Delete this court?</string>
+    <string name="edit_delete_body">Players won\'t see or book it anymore. Past bookings stay in the history.</string>
+    <string name="edit_delete_confirm">Delete</string>
+    <string name="edit_deleted">Court deleted</string>
 </resources>

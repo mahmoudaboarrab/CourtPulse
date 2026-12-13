@@ -22,7 +22,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         OtpEntity::class,
     ],
     // v5: manual MIGRATION_4_5 below (the owner-application flow was removed).
-    version = 5,
+    // v6: manual MIGRATION_5_6 below (courts.deletedAt: an owner can delete one of several courts).
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = AppDatabase.DropCourtCancellationPolicy::class),
@@ -62,6 +63,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_4_5)
+        /**
+         * v6: owners can have several courts and delete one. A delete is soft (courts.deletedAt), so the
+         * players' booking history, ratings and reports that point at the court keep working.
+         * Existing rows get NULL = not deleted; nothing else changes.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `courts` ADD COLUMN `deletedAt` INTEGER")
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_4_5, MIGRATION_5_6)
     }
 }
