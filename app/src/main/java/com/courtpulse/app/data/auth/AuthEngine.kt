@@ -122,21 +122,6 @@ class AuthEngine(
         return user.copy(passwordHash = hasher(fresh), emailVerified = true).also { users.update(it) }
     }
 
-    suspend fun signInWithGoogle(name: String, email: String): UserEntity {
-        val e = AuthRules.normalizeEmail(email)
-        val existing = users.byEmail(e)
-        return when {
-            existing == null -> UserEntity(
-                id = newUserId(), name = name.trim().take(AuthRules.MAX_NAME_LENGTH), email = e, phone = null,
-                isOwner = false, isAdmin = false, bannedUntil = null, createdAt = now(),
-                passwordHash = null, emailVerified = true, avatarUri = null, avatarPromptDone = false,
-            ).also { users.insert(it) }
-            // Google proves the mailbox: drop a password set by an unfinished sign-up nobody verified.
-            !existing.emailVerified -> existing.copy(emailVerified = true, passwordHash = null).also { users.update(it) }
-            else -> existing
-        }
-    }
-
     suspend fun resendRemainingMs(email: String, purpose: OtpPurpose): Long =
         otps.resendRemainingMs(AuthRules.normalizeEmail(email), purpose)
 

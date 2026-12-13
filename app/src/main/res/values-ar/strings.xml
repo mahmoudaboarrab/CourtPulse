@@ -76,10 +76,6 @@
     <string name="notif_objection_accepted_body">البلاغ اتلغى ومش هيتحسب عليك.</string>
     <string name="notif_objection_rejected_title">تم رفض اعتراضك</string>
     <string name="notif_objection_rejected_body">صاحب الملعب رفض الاعتراض والبلاغ لسه قائم.</string>
-    <string name="notif_app_approved_title">مبروك! ملعبك اتقبل 🏟️</string>
-    <string name="notif_app_approved_body">تبويب «ملعبي» بقى متاح في حسابك.</string>
-    <string name="notif_app_rejected_title">تم رفض طلب تسجيل الملعب</string>
-    <string name="notif_app_rejected_body">السبب: %1$s</string>
     <string name="notif_test_title">إشعار تجريبي</string>
     <string name="notif_test_body">الإشعارات شغالة تمام 👌</string>
 
@@ -117,12 +113,8 @@
     <string name="login_otp_label">أدخل كود التحقق (6 أرقام)</string>
     <string name="login_resend">إعادة إرسال الكود</string>
     <string name="login_resend_in">إعادة الإرسال بعد %1$s</string>
-    <string name="login_or">أو</string>
-    <string name="login_google">المتابعة باستخدام Google</string>
     <string name="login_code_sent">بعتنالك الكود على %1$s</string>
     <string name="login_debug_otp_hint">وضع التجربة: الكود هو %1$s</string>
-    <string name="google_picker_title">اختار حساب Google</string>
-    <string name="google_picker_body">للمتابعة إلى CourtPulse</string>
     <string name="apply_maps_label">لينك جوجل ماب</string>
     <string name="apply_maps_error">حط لينك جوجل ماب صحيح (زي https://maps.app.goo.gl/…)</string>
     <string name="apply_phone_error">اكتب رقم موبايل مصري صحيح (زي 01012345678)</string>
@@ -144,4 +136,12 @@
     <string name="err_otp_expired">الكود ده انتهى. اطلب كود جديد.</string>
     <string name="err_too_many_otp">محاولات غلط كتير. اطلب كود جديد.</string>
     <string name="err_name_required">اكتب اسمك بالكامل.</string>
+
+    <!-- إضافة ملعب: الحظر + تأكيد تغيير نوع الحساب -->
+    <string name="err_banned_add_court">حسابك موقوف حالياً، ومينفعش تضيف ملعب لحد ما الإيقاف يخلص.</string>
+    <string name="err_confirm_cancel_bookings">لازم تأكد إلغاء حجوزاتك الجاية الأول.</string>
+    <string name="add_court_cancel_title">إلغاء حجوزاتك؟</string>
+    <string name="add_court_cancel_body">إضافة ملعب هتحوّل حسابك لحساب صاحب ملعب، وحجوزاتك الجاية كلاعب (%1$d) هتتلغي مجاناً والمواعيد هتتفتح لغيرك.</string>
+    <string name="add_court_cancel_confirm">إلغاء الحجوزات وإضافة الملعب</string>
+    <string name="add_court_cancel_keep">خلّي حجوزاتي</string>
 </resources>

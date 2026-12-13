@@ -44,9 +44,6 @@ interface AuthRepository {
     /** Errors: WEAK_PASSWORD, PASSWORDS_DONT_MATCH, INVALID_OTP, OTP_EXPIRED, TOO_MANY_OTP_ATTEMPTS. */
     suspend fun resetPassword(email: String, code: String, fresh: String, again: String)
 
-    fun googleAccounts(): List<GoogleAccount>
-    suspend fun signInWithGoogle(account: GoogleAccount): User
-
     /** Sets (or clears with null) the profile picture; also completes the first-sign-in photo step. */
     suspend fun updateProfilePicture(uri: String?)
     /** "تخطي" on the photo step. */
@@ -90,6 +87,16 @@ interface BookingRepository {
 
 interface OwnerRepository {
     fun observeMyCourt(): Flow<Court?>
+    /**
+     * "سجّل ملعبك": adds a court that is live at once (no admin review). Any signed-in account may call it;
+     * the first court turns the account into an owner (rule: [OwnerPromotion.decide]).
+     * A ban is never lifted: a banned account gets BANNED_CANNOT_ADD_COURT. If the role switch would cancel
+     * upcoming player bookings and [cancelPlayerBookings] is false -> CONFIRM_CANCEL_PLAYER_BOOKINGS (ask, then retry with true).
+     * Other errors: VALIDATION, PHONE_MISSING_FOR_VENUE.
+     */
+    suspend fun addCourt(form: NewCourtForm, cancelPlayerBookings: Boolean = false): Court
+    /** Upcoming active bookings the signed-in account holds as a player (shown in the add-court confirmation). */
+    suspend fun upcomingPlayerBookingsCount(): Int
     fun observeCourtBookings(courtId: Long): Flow<List<Booking>>
     fun observeStats(courtId: Long): Flow<OwnerStats>
     /** "تأكيد استلام الدفع + تأكيد الحجز" → ATTENDED. */
@@ -116,17 +123,6 @@ interface RatingRepository {
     suspend fun rate(bookingId: Long, stars: Int, comment: String?)
 }
 
-interface ApplicationRepository {
-    suspend fun submit(form: ApplicationForm): OwnerApplication
-    fun observeMine(): Flow<OwnerApplication?>
-}
-
-interface AdminRepository {
-    fun observePending(): Flow<List<OwnerApplication>>
-    suspend fun approve(applicationId: Long)
-    suspend fun reject(applicationId: Long, reason: String)
-}
-
 interface NotificationRepository {
     /** Delivers now if [userId] is the active user, otherwise queues until they become active. */
     suspend fun notifyUser(userId: String, title: String, body: String, channel: String)
@@ -147,6 +143,5 @@ interface DevRepository {
     /** Moves the clock to 31 min after the start of the next CONFIRMED booking. */
     suspend fun jumpToThirtyMinAfterNextStart(): Boolean
     suspend fun setSimulateNetworkError(enabled: Boolean)
-    suspend fun setAutoApprove(enabled: Boolean)
     suspend fun sendTestNotification()
 }

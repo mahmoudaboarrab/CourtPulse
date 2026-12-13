@@ -37,10 +37,8 @@ import com.courtpulse.app.core.AppClock
 import com.courtpulse.app.core.AppSettings
 import com.courtpulse.app.core.SettingsStore
 import com.courtpulse.app.core.TimeUtils
-import com.courtpulse.app.domain.AdminRepository
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.DevRepository
-import com.courtpulse.app.domain.OwnerApplication
 import com.courtpulse.app.domain.User
 import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpDialog
@@ -72,28 +70,26 @@ import kotlin.math.abs
 /*
  * Hidden Dev Tools (long-press the Splash logo, or the debug row in Profile).
  * Everything here exists only because the backend is fake: switch user, move the app clock,
- * simulate network errors, act as the mock Admin, fire a test push, reset all data.
+ * simulate network errors, fire a test push, reset all data.
  */
 
 data class DevUi(
     val users: List<User> = emptyList(),
     val me: User? = null,
     val settings: AppSettings = AppSettings(),
-    val pending: List<OwnerApplication> = emptyList(),
     val offsetMs: Long = 0,
 )
 
 @HiltViewModel
 class DevToolsViewModel @Inject constructor(
     private val dev: DevRepository,
-    private val admin: AdminRepository,
     auth: AuthRepository,
     settings: SettingsStore,
     clock: AppClock,
 ) : CpViewModel() {
     val ui: StateFlow<DevUi> = combine(
-        dev.observeUsers(), auth.currentUser, settings.settings, admin.observePending(), clock.offset,
-    ) { users, me, s, pending, offset -> DevUi(users, me, s, pending, offset) }
+        dev.observeUsers(), auth.currentUser, settings.settings, clock.offset,
+    ) { users, me, s, offset -> DevUi(users, me, s, offset) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DevUi())
 
     fun switchUser(u: User) = action("user") {
@@ -121,18 +117,6 @@ class DevToolsViewModel @Inject constructor(
 
     fun setNetworkError(v: Boolean) = action("net") { dev.setSimulateNetworkError(v) }
 
-    fun setAutoApprove(v: Boolean) = action("auto") { dev.setAutoApprove(v) }
-
-    fun approve(id: Long) = action("app") {
-        admin.approve(id)
-        toast(R.string.dev_approved)
-    }
-
-    fun reject(id: Long, reason: String) = action("app") {
-        admin.reject(id, reason.trim())
-        toast(R.string.dev_rejected)
-    }
-
     fun testNotification() = action("notif") {
         dev.sendTestNotification()
         toast(R.string.dev_notification_sent)
@@ -150,8 +134,6 @@ fun DevToolsScreen(onBack: () -> Unit, vm: DevToolsViewModel = hiltViewModel()) 
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val lang = LocalAppLanguage.current
-    var rejectFor by rememberSaveable { mutableStateOf<Long?>(null) }
-    var reason by rememberSaveable { mutableStateOf("") }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     val appNow = System.currentTimeMillis() + ui.offsetMs
 
@@ -234,44 +216,6 @@ fun DevToolsScreen(onBack: () -> Unit, vm: DevToolsViewModel = hiltViewModel()) 
                 )
             }
 
-            // ── Mock admin ──
-            Section(stringResource(R.string.dev_section_admin)) {
-                SwitchRow(
-                    stringResource(R.string.dev_auto_approve), stringResource(R.string.dev_auto_approve_body),
-                    ui.settings.autoApprove, vm::setAutoApprove,
-                )
-                if (ui.pending.isEmpty()) {
-                    Text(stringResource(R.string.dev_no_pending), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant)
-                }
-                ui.pending.forEach { a ->
-                    CpCard(padding = PaddingValues(CpSpacing.md), gap = CpSpacing.sm) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                            Text(a.courtName, style = CpTheme.type.titleMd, color = CpColors.OnSurface, modifier = Modifier.weight(1f))
-                            CodePill(a.requestNumber, color = CpColors.Warning, border = CpColors.Warning.copy(alpha = 0.4f))
-                        }
-                        Text(
-                            stringResource(R.string.dev_applicant, a.applicantName, a.address),
-                            style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-                        )
-                        Text(
-                            surfaceLabel(a.surface) + " • " + priceLabel(a.pricePerHour) + " • " +
-                                stringResource(R.string.dev_photos_count, a.photos.size),
-                            style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                            CpButton(
-                                stringResource(R.string.dev_approve), { vm.approve(a.id) }, Modifier.weight(1f),
-                                size = BtnSize.Sm, icon = Icons.Outlined.CheckCircle, enabled = busy == null,
-                            )
-                            CpButton(
-                                stringResource(R.string.dev_reject), { reason = ""; rejectFor = a.id }, Modifier.weight(1f),
-                                style = BtnStyle.OutlineDanger, size = BtnSize.Sm, icon = Icons.Outlined.HighlightOff, enabled = busy == null,
-                            )
-                        }
-                    }
-                }
-            }
-
             // ── Misc ──
             Section(stringResource(R.string.dev_section_misc)) {
                 CpButton(
@@ -282,25 +226,6 @@ fun DevToolsScreen(onBack: () -> Unit, vm: DevToolsViewModel = hiltViewModel()) 
                 CpButton(
                     stringResource(R.string.dev_reset_all), { confirmReset = true }, Modifier.fillMaxWidth(),
                     style = BtnStyle.Danger, icon = Icons.Outlined.DeleteForever, loading = busy == "reset",
-                )
-            }
-        }
-    }
-
-    rejectFor?.let { id ->
-        CpDialog(stringResource(R.string.dev_reject_title), onDismiss = { rejectFor = null }) {
-            CpTextField(
-                reason, { reason = it }, Modifier.fillMaxWidth(),
-                placeholder = stringResource(R.string.dev_reject_placeholder), singleLine = false, minLines = 3,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                CpButton(stringResource(R.string.dev_cancel), { rejectFor = null }, Modifier.weight(1f), style = BtnStyle.Muted)
-                CpButton(
-                    stringResource(R.string.dev_reject), {
-                        vm.reject(id, reason)
-                        rejectFor = null
-                    },
-                    Modifier.weight(1f), style = BtnStyle.Danger, enabled = reason.isNotBlank(),
                 )
             }
         }

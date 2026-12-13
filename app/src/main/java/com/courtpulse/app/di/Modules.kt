@@ -13,8 +13,6 @@ import com.courtpulse.app.data.auth.RoomAuthUserStore
 import com.courtpulse.app.data.auth.RoomOtpStore
 import com.courtpulse.app.data.db.AppDatabase
 import com.courtpulse.app.data.fake.BookingEngine
-import com.courtpulse.app.data.fake.FakeAdminRepository
-import com.courtpulse.app.data.fake.FakeApplicationRepository
 import com.courtpulse.app.data.fake.FakeAuthRepository
 import com.courtpulse.app.data.fake.FakeBookingRepository
 import com.courtpulse.app.data.fake.FakeCourtRepository
@@ -24,8 +22,6 @@ import com.courtpulse.app.data.fake.FakeNotificationRepository
 import com.courtpulse.app.data.fake.FakeOwnerRepository
 import com.courtpulse.app.data.fake.FakeRatingRepository
 import com.courtpulse.app.data.fake.FakeSettingsRepository
-import com.courtpulse.app.domain.AdminRepository
-import com.courtpulse.app.domain.ApplicationRepository
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.BookingRepository
 import com.courtpulse.app.domain.CourtRepository
@@ -57,7 +53,9 @@ object AppModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME).build()
+        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
+            .addMigrations(*AppDatabase.MIGRATIONS)
+            .build()
 
     @Provides
     @Singleton
@@ -102,8 +100,6 @@ abstract class BackendModule {
     @Binds abstract fun owner(impl: FakeOwnerRepository): OwnerRepository
     @Binds abstract fun noShow(impl: FakeNoShowRepository): NoShowRepository
     @Binds abstract fun ratings(impl: FakeRatingRepository): RatingRepository
-    @Binds abstract fun applications(impl: FakeApplicationRepository): ApplicationRepository
-    @Binds abstract fun admin(impl: FakeAdminRepository): AdminRepository
     @Binds abstract fun notifications(impl: FakeNotificationRepository): NotificationRepository
     @Binds abstract fun dev(impl: FakeDevRepository): DevRepository
 }

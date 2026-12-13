@@ -81,23 +81,22 @@ import androidx.lifecycle.viewModelScope
 import com.courtpulse.app.BuildConfig
 import com.courtpulse.app.R
 import com.courtpulse.app.core.TimeUtils
-import com.courtpulse.app.domain.ApplicationForm
-import com.courtpulse.app.domain.ApplicationRepository
-import com.courtpulse.app.domain.ApplicationStatus
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.Court
 import com.courtpulse.app.domain.CourtRepository
+import com.courtpulse.app.domain.NewCourtForm
 import com.courtpulse.app.domain.NoShowRepository
-import com.courtpulse.app.domain.OwnerApplication
+import com.courtpulse.app.domain.OwnerRepository
 import com.courtpulse.app.domain.Surface
 import com.courtpulse.app.domain.User
 import com.courtpulse.app.domain.isGoogleMapsLink
 import com.courtpulse.app.domain.maxCloseHour
 import com.courtpulse.app.domain.normalizeEgyptianMobile
-import com.courtpulse.app.domain.workingHoursText
-import com.courtpulse.app.data.fake.parseWorkingHours
 import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpBottomSheet
+import com.courtpulse.app.ui.common.CpDialog
+import com.courtpulse.app.core.CpException
+import com.courtpulse.app.core.ErrorCode
 import com.courtpulse.app.ui.common.CpViewModel
 import com.courtpulse.app.ui.common.Load
 import com.courtpulse.app.ui.common.Loader
@@ -187,16 +186,15 @@ fun FavoritesScreen(onCourt: (Long) -> Unit, onBook: (Long) -> Unit, onExplore: 
 
 // ───────────────────────────── 13. Player profile ─────────────────────────────
 
-data class ProfileUi(val user: User? = null, val application: OwnerApplication? = null, val strikes: Int = 0)
+data class ProfileUi(val user: User? = null, val strikes: Int = 0)
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val auth: AuthRepository,
-    apps: ApplicationRepository,
     noShows: NoShowRepository,
 ) : CpViewModel() {
-    val ui: StateFlow<ProfileUi> = combine(auth.currentUser, apps.observeMine(), noShows.observeMyStrikes()) { u, a, s ->
-        ProfileUi(u, a, s)
+    val ui: StateFlow<ProfileUi> = combine(auth.currentUser, noShows.observeMyStrikes()) { u, s ->
+        ProfileUi(u, s)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUi())
 }
 
@@ -204,8 +202,7 @@ class ProfileViewModel @Inject constructor(
 fun ProfileScreen(
     onToggleLanguage: () -> Unit,
     onLogout: () -> Unit,
-    onApply: () -> Unit,
-    onApplicationStatus: () -> Unit,
+    onAddCourt: () -> Unit,
     onOwnerArea: () -> Unit,
     onTerms: () -> Unit,
     onDevTools: () -> Unit,
@@ -246,8 +243,8 @@ fun ProfileScreen(
                 }
             }
 
-            // CTA: register court / application status / owner area
-            OwnerCta(user, ui.application, onApply, onApplicationStatus, onOwnerArea)
+            // CTA: "سجّل ملعبك" (opens the add-court form directly) / owner area
+            OwnerCta(user, onAddCourt, onOwnerArea)
 
             if (ui.strikes > 0 && user?.isOwner != true) {
                 Row(
@@ -290,27 +287,18 @@ fun ProfileScreen(
 @Composable
 private fun OwnerCta(
     user: User?,
-    app: OwnerApplication?,
-    onApply: () -> Unit,
-    onStatus: () -> Unit,
+    onAddCourt: () -> Unit,
     onOwner: () -> Unit,
 ) {
-    val (title, body, button, click) = when {
-        user?.isOwner == true -> Quad4(
+    val (title, body, button, click) = if (user?.isOwner == true) {
+        Quad4(
             stringResource(R.string.profile_owner_title), stringResource(R.string.profile_owner_body),
             stringResource(R.string.profile_owner_button), onOwner,
         )
-        app?.status == ApplicationStatus.PENDING -> Quad4(
-            stringResource(R.string.app_pending_title), stringResource(R.string.profile_cta_pending_body),
-            stringResource(R.string.profile_cta_view), onStatus,
-        )
-        app?.status == ApplicationStatus.REJECTED -> Quad4(
-            stringResource(R.string.app_rejected_title), stringResource(R.string.profile_cta_rejected_body),
-            stringResource(R.string.profile_cta_view), onStatus,
-        )
-        else -> Quad4(
+    } else {
+        Quad4(
             stringResource(R.string.profile_cta_title), stringResource(R.string.profile_cta_body),
-            stringResource(R.string.profile_cta_button), onApply,
+            stringResource(R.string.profile_cta_button), onAddCourt,
         )
     }
     CpCard(border = CpColors.Primary.copy(alpha = 0.4f), onClick = click) {
@@ -340,9 +328,9 @@ private fun SettingsRow(icon: ImageVector, label: String, onClick: () -> Unit, t
     }
 }
 
-// ───────────────────────────── 14. Apply-as-owner form ─────────────────────────────
+// ───────────────────────────── 14. Add-court form ("سجّل ملعبك") ─────────────────────────────
 
-data class ApplyForm(
+data class AddCourtForm(
     val courtName: String = "",
     val address: String = "",
     val mapsLink: String = "",
@@ -369,30 +357,22 @@ data class ApplyForm(
     val valid get() = !nameError && !addressError && !mapsError && !priceError && !photosError
 }
 
+/** The court is live as soon as it is added (no admin review). */
 @HiltViewModel
-class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository, private val auth: AuthRepository) : CpViewModel() {
+class AddCourtViewModel @Inject constructor(private val owner: OwnerRepository, private val auth: AuthRepository) : CpViewModel() {
     /** Court phone = account phone: shown read-only, the repository takes it on submit. */
     val accountPhone: StateFlow<String?> = auth.currentUser.map { it?.phone }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    private val _form = MutableStateFlow(ApplyForm())
-    val form: StateFlow<ApplyForm> = _form.asStateFlow()
-    private val _submitted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val submitted: SharedFlow<Unit> = _submitted.asSharedFlow()
+    private val _form = MutableStateFlow(AddCourtForm())
+    val form: StateFlow<AddCourtForm> = _form.asStateFlow()
+    private val _added = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    /** Emits the new court id. */
+    val added: SharedFlow<Long> = _added.asSharedFlow()
+    /** Player bookings waiting for the user's OK before the first court cancels them (null = no dialog). */
+    private val _cancelPrompt = MutableStateFlow<Int?>(null)
+    val cancelPrompt: StateFlow<Int?> = _cancelPrompt.asStateFlow()
 
-    init {
-        // "تعديل وإعادة الإرسال": prefill from the rejected application.
-        viewModelScope.launch {
-            val a = apps.observeMine().first() ?: return@launch
-            if (a.status != ApplicationStatus.REJECTED) return@launch
-            val hours = parseWorkingHours(a.workingHours) ?: (16 to 26)
-            _form.value = ApplyForm(
-                a.courtName, a.address, a.mapsLink, a.surface, a.pricePerHour.toString(), hours.first, hours.second,
-                a.hasLight, a.hasShower, a.hasParking, a.hasCafeteria, a.photos,
-            )
-        }
-    }
-
-    fun update(f: (ApplyForm) -> ApplyForm) = _form.update(f)
+    fun update(f: (AddCourtForm) -> AddCourtForm) = _form.update(f)
 
     /** Changing the opening hour keeps the closing hour valid (after opening, max 24h / 06:00 next day). */
     fun setOpen(h: Int) = _form.update { it.copy(openHour = h, closeHour = it.closeHour.coerceIn(h + 1, maxCloseHour(h))) }
@@ -402,7 +382,29 @@ class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository
     fun removePhoto(p: String) = _form.update { it.copy(photos = it.photos - p) }
     fun samplePhotos() = addPhotos(listOf("court_1_1", "court_2_2", "court_3_3"))
 
-    fun submit() {
+    fun submit() = send(cancelPlayerBookings = false)
+
+    /** "Cancel bookings & add court" in the confirmation dialog. */
+    fun confirmCancelBookings() {
+        _cancelPrompt.value = null
+        send(cancelPlayerBookings = true)
+    }
+
+    fun dismissCancelPrompt() {
+        _cancelPrompt.value = null
+    }
+
+    private fun askToCancelBookings() {
+        viewModelScope.launch {
+            _cancelPrompt.value = try {
+                owner.upcomingPlayerBookingsCount().coerceAtLeast(1)
+            } catch (_: CpException) {
+                1
+            }
+        }
+    }
+
+    private fun send(cancelPlayerBookings: Boolean) {
         val f = _form.value
         // The court number is the account mobile: accounts without one add it here first.
         val needsPhone = accountPhone.value.isNullOrBlank()
@@ -412,27 +414,50 @@ class ApplyViewModel @Inject constructor(private val apps: ApplicationRepository
             toast(if (f.photosError) R.string.apply_err_photos else R.string.err_validation)
             return
         }
-        action("submit") {
+        action(
+            "submit",
+            onError = { if (it == ErrorCode.CONFIRM_CANCEL_PLAYER_BOOKINGS) askToCancelBookings() },
+            silentErrors = setOf(ErrorCode.CONFIRM_CANCEL_PLAYER_BOOKINGS),
+        ) {
             if (needsPhone) auth.updatePhone(f.phone)
-            apps.submit(
-                ApplicationForm(
+            val court = owner.addCourt(
+                NewCourtForm(
                     f.courtName.trim(), f.address.trim(), f.mapsLink.trim(), f.surface, f.priceInt!!,
-                    workingHoursText(f.openHour, f.closeHour), f.light, f.shower, f.parking, f.cafeteria, f.photos,
+                    f.openHour, f.closeHour, f.light, f.shower, f.parking, f.cafeteria, f.photos,
                 ),
+                cancelPlayerBookings,
             )
             toast(R.string.apply_submitted)
-            _submitted.emit(Unit)
+            _added.emit(court.id)
         }
     }
 }
 
 @Composable
-fun ApplyScreen(onBack: () -> Unit, onSubmitted: () -> Unit, vm: ApplyViewModel = hiltViewModel()) {
+fun AddCourtScreen(onBack: () -> Unit, onAdded: (Long) -> Unit, vm: AddCourtViewModel = hiltViewModel()) {
     CollectMessages(vm)
     val f by vm.form.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val accountPhone by vm.accountPhone.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.submitted.collect { onSubmitted() } }
+    val cancelPrompt by vm.cancelPrompt.collectAsStateWithLifecycle()
+    LaunchedEffect(vm) { vm.added.collect { onAdded(it) } }
+
+    // First court = role switch: the player's upcoming bookings are cancelled only after this OK.
+    cancelPrompt?.let { count ->
+        CpDialog(
+            stringResource(R.string.add_court_cancel_title), vm::dismissCancelPrompt,
+            body = stringResource(R.string.add_court_cancel_body, count),
+        ) {
+            CpButton(
+                stringResource(R.string.add_court_cancel_confirm), vm::confirmCancelBookings, Modifier.fillMaxWidth(),
+                style = BtnStyle.Danger,
+            )
+            CpButton(
+                stringResource(R.string.add_court_cancel_keep), vm::dismissCancelPrompt, Modifier.fillMaxWidth(),
+                style = BtnStyle.Secondary,
+            )
+        }
+    }
 
     FullScreenBox {
         Column(Modifier.fillMaxSize()) {
@@ -654,105 +679,6 @@ private fun AmenityToggle(icon: ImageVector, label: String, checked: Boolean, on
         Icon(icon, null, tint = if (checked) CpColors.Primary else CpColors.OnSurfaceVariant, modifier = Modifier.size(22.dp))
         Text(label, style = CpTheme.type.labelLg, color = CpColors.OnSurface, modifier = Modifier.weight(1f))
         CpSwitch(checked, onChange)
-    }
-}
-
-// ───────────────────────────── 15. Owner-application status ─────────────────────────────
-
-@HiltViewModel
-class ApplicationStatusViewModel @Inject constructor(apps: ApplicationRepository) : CpViewModel() {
-    private val loaded = MutableStateFlow(false)
-    val ui: StateFlow<Load<OwnerApplication?>> = combine(apps.observeMine(), loaded) { a, _ -> Load.Ready(a) as Load<OwnerApplication?> }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Load.Loading)
-}
-
-@Composable
-fun ApplicationStatusScreen(
-    onBack: () -> Unit,
-    onEdit: () -> Unit,
-    onOpenOwner: () -> Unit,
-    vm: ApplicationStatusViewModel = hiltViewModel(),
-) {
-    CollectMessages(vm)
-    val ui by vm.ui.collectAsStateWithLifecycle()
-    val lang = LocalAppLanguage.current
-    FullScreenBox {
-        Column(Modifier.fillMaxSize()) {
-            ScreenHeader(stringResource(R.string.app_status_title), onBack)
-            val load = ui
-            if (load !is Load.Ready) {
-                LoadingState()
-                return@Column
-            }
-            val a = load.value
-            if (a == null) {
-                EmptyState(Icons.Outlined.Stadium, stringResource(R.string.app_none_title), stringResource(R.string.app_none_body)) {
-                    CpButton(stringResource(R.string.profile_cta_button), onEdit, size = BtnSize.Sm)
-                }
-                return@Column
-            }
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(CpSpacing.page),
-                verticalArrangement = Arrangement.spacedBy(CpSpacing.xl),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val (icon, color, title) = when (a.status) {
-                    ApplicationStatus.PENDING -> Triple(Icons.Outlined.HourglassTop, CpColors.Warning, stringResource(R.string.app_pending_title))
-                    ApplicationStatus.REJECTED -> Triple(Icons.Outlined.HighlightOff, CpColors.Error, stringResource(R.string.app_rejected_title))
-                    ApplicationStatus.APPROVED -> Triple(Icons.Outlined.CheckCircle, CpColors.Primary, stringResource(R.string.app_approved_title))
-                }
-                IconTile(icon, color, size = 88.dp, iconSize = 48.dp, border = color.copy(alpha = 0.4f))
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                    Text(title, style = CpTheme.type.headlineLgMobile, color = CpColors.OnSurface, textAlign = TextAlign.Center)
-                    when (a.status) {
-                        ApplicationStatus.PENDING -> Text(stringResource(R.string.app_pending_body), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant, textAlign = TextAlign.Center)
-                        ApplicationStatus.APPROVED -> Text(stringResource(R.string.app_approved_body), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant, textAlign = TextAlign.Center)
-                        ApplicationStatus.REJECTED -> Unit
-                    }
-                    CpBadge(a.requestNumber, ltr = true, style = CpTheme.type.monoSm, content = color, border = color.copy(alpha = 0.4f))
-                }
-                if (a.status == ApplicationStatus.REJECTED) {
-                    Column(
-                        Modifier.fillMaxWidth().clip(CpShapes.md).background(CpColors.Error.copy(alpha = 0.08f))
-                            .border(1.dp, CpColors.Error.copy(alpha = 0.4f), CpShapes.md).padding(CpSpacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(CpSpacing.xs),
-                    ) {
-                        Text(stringResource(R.string.app_rejected_reason), style = CpTheme.type.labelLg, color = CpColors.Error)
-                        Text(a.rejectReason ?: "–", style = CpTheme.type.bodyMd, color = CpColors.OnSurface)
-                    }
-                }
-                CpCard {
-                    Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md), verticalAlignment = Alignment.CenterVertically) {
-                        CourtImage(a.photos.firstOrNull(), null, Modifier.size(56.dp).clip(CpShapes.md))
-                        Column(Modifier.weight(1f)) {
-                            Text(a.courtName, style = CpTheme.type.titleMd, color = CpColors.OnSurface)
-                            Text(a.address, style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant, maxLines = 2)
-                        }
-                    }
-                    HDivider()
-                    Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                        InfoCell(stringResource(R.string.app_submitted_at), TimeUtils.dateTime(a.createdAt, lang), Modifier.weight(1f))
-                        InfoCell(stringResource(R.string.apply_price), priceLabel(a.pricePerHour), Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                        InfoCell(stringResource(R.string.apply_surface), surfaceLabel(a.surface), Modifier.weight(1f))
-                        InfoCell(stringResource(R.string.apply_phone), a.phone, Modifier.weight(1f), valueStyle = CpTheme.type.monoSm)
-                    }
-                }
-                if (a.status == ApplicationStatus.PENDING && BuildConfig.DEBUG) {
-                    Text(stringResource(R.string.app_dev_hint), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant, textAlign = TextAlign.Center)
-                }
-            }
-            when (a.status) {
-                ApplicationStatus.REJECTED -> BottomBar {
-                    CpButton(stringResource(R.string.app_edit_resubmit), onEdit, Modifier.weight(1f), icon = Icons.Outlined.Edit)
-                }
-                ApplicationStatus.APPROVED -> BottomBar {
-                    CpButton(stringResource(R.string.app_open_owner), onOpenOwner, Modifier.weight(1f), icon = Icons.Outlined.Stadium)
-                }
-                ApplicationStatus.PENDING -> Unit
-            }
-        }
     }
 }
 

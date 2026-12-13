@@ -21,17 +21,13 @@ import com.courtpulse.app.data.db.CourtEntity
 import com.courtpulse.app.data.db.EventLogEntity
 import com.courtpulse.app.data.db.FavoriteEntity
 import com.courtpulse.app.data.db.NoShowReportEntity
-import com.courtpulse.app.data.db.OwnerApplicationEntity
 import com.courtpulse.app.data.db.QueuedNotificationEntity
 import com.courtpulse.app.data.db.RatingEntity
 import com.courtpulse.app.data.db.UserEntity
 import com.courtpulse.app.data.joinPhotos
 import com.courtpulse.app.data.toDomain
 import com.courtpulse.app.di.AppScope
-import com.courtpulse.app.domain.AdminRepository
-import com.courtpulse.app.domain.ApplicationForm
-import com.courtpulse.app.domain.ApplicationRepository
-import com.courtpulse.app.domain.ApplicationStatus
+import com.courtpulse.app.domain.NewCourtForm
 import com.courtpulse.app.domain.isGoogleMapsLink
 import com.courtpulse.app.domain.maxCloseHour
 import com.courtpulse.app.domain.normalizeEgyptianMobile
@@ -45,11 +41,9 @@ import com.courtpulse.app.domain.Court
 import com.courtpulse.app.domain.CourtEdit
 import com.courtpulse.app.domain.CourtRepository
 import com.courtpulse.app.domain.DevRepository
-import com.courtpulse.app.domain.GoogleAccount
 import com.courtpulse.app.domain.LogEntry
 import com.courtpulse.app.domain.NoShowRepository
 import com.courtpulse.app.domain.NotificationRepository
-import com.courtpulse.app.domain.OwnerApplication
 import com.courtpulse.app.domain.OwnerRepository
 import com.courtpulse.app.domain.OwnerStats
 import com.courtpulse.app.domain.RatingRepository
@@ -163,13 +157,6 @@ class FakeAuthRepository @Inject constructor(
         engine.resetPassword(email, code, fresh, again)
     }
 
-    override fun googleAccounts(): List<GoogleAccount> = GOOGLE_ACCOUNTS
-
-    override suspend fun signInWithGoogle(account: GoogleAccount): User {
-        network.call()
-        return startSession(engine.signInWithGoogle(account.name, account.email), rememberMe = true)
-    }
-
     private suspend fun startSession(user: UserEntity, rememberMe: Boolean): User {
         store.setSession(user.id, rememberMe)
         notifications.flushQueued(user.id)
@@ -209,14 +196,6 @@ class FakeAuthRepository @Inject constructor(
     }
 
     override suspend fun logout() { store.setUser(null) }
-
-    companion object {
-        val GOOGLE_ACCOUNTS = listOf(
-            GoogleAccount("أحمد طارق", DatabaseSeeder.TEST_PLAYER_EMAIL),
-            GoogleAccount("Sara Mostafa", "sara.mostafa@gmail.com"),
-            GoogleAccount("Youssef Ali", "youssef.ali@gmail.com"),
-        )
-    }
 }
 
 // ───────────────────────────── Courts ─────────────────────────────
@@ -406,6 +385,76 @@ class FakeOwnerRepository @Inject constructor(
 ) : OwnerRepository {
     override fun observeMyCourt(): Flow<Court?> = session.userId.flatMapLatest { id ->
         if (id == null) flowOf(null) else db.courts().observeFirstOwnedBy(id).map { it?.toDomain() }
+    }
+
+    override suspend fun upcomingPlayerBookingsCount(): Int =
+        db.bookings().activeUpcomingForPlayer(session.requireUserId(), clock.now()).size
+
+    override suspend fun addCourt(form: NewCourtForm, cancelPlayerBookings: Boolean): Court {
+        val user = session.requireUser()
+        // Ban / confirmation first, so a suspended user gets the clear message before any form error.
+        checkOwnerPromotion(user.id, clock.now(), cancelPlayerBookings)
+        // The court phone is the account phone: it must exist and be a valid Egyptian mobile.
+        val phone = user.phone?.let(::normalizeEgyptianMobile) ?: err(ErrorCode.PHONE_MISSING_FOR_VENUE)
+        if (form.courtName.isBlank() || form.address.isBlank() || !isGoogleMapsLink(form.mapsLink) ||
+            form.pricePerHour <= 0 || form.photos.size !in 3..5 ||
+            form.openHour !in 0..23 || form.closeHour <= form.openHour || form.closeHour > maxCloseHour(form.openHour)
+        ) {
+            err(ErrorCode.VALIDATION)
+        }
+        network.call()
+        val now = clock.now()
+        val ll = parseLatLng(form.mapsLink) ?: (30.0444 to 31.2357)
+        val name = form.courtName.trim()
+        val address = form.address.trim()
+        val entity = db.withTransaction {
+            val id = db.courts().insert(
+                CourtEntity(
+                    ownerId = user.id, name = name, nameEn = name, area = Area.guess(address).name,
+                    address = address, addressEn = address, lat = ll.first, lng = ll.second, phone = phone,
+                    surface = form.surface.name, format = 5, pricePerHour = form.pricePerHour,
+                    openHour = form.openHour, closeHour = form.closeHour,
+                    hasLight = form.hasLight, hasShower = form.hasShower, hasParking = form.hasParking, hasCafeteria = form.hasCafeteria,
+                    photos = form.photos.joinPhotos(), ratingSum = 0, ratingCount = 0, workingHoursText = null,
+                ),
+            )
+            db.noShows().log(EventLogEntity(userId = user.id, bookingId = null, type = "COURT_ADDED", details = "$id", at = now))
+            promoteToOwnerIfNeeded(user.id, now, cancelPlayerBookings)
+            db.courts().get(id) ?: err(ErrorCode.NOT_FOUND)
+        }
+        return entity.toDomain()
+    }
+
+    /** Applies [com.courtpulse.app.domain.OwnerPromotion.decide] to the stored account; throws unless allowed. */
+    private suspend fun checkOwnerPromotion(userId: String, now: Long, cancelConfirmed: Boolean) {
+        val u = db.users().get(userId) ?: err(ErrorCode.NOT_SIGNED_IN)
+        val upcoming = if (u.isOwner) 0 else db.bookings().activeUpcomingForPlayer(userId, now).size
+        when (com.courtpulse.app.domain.OwnerPromotion.decide(u.isOwner, u.bannedUntil, now, upcoming, cancelConfirmed)) {
+            com.courtpulse.app.domain.AddCourtDecision.Banned -> err(ErrorCode.BANNED_CANNOT_ADD_COURT)
+            is com.courtpulse.app.domain.AddCourtDecision.NeedsConfirmation -> err(ErrorCode.CONFIRM_CANCEL_PLAYER_BOOKINGS)
+            com.courtpulse.app.domain.AddCourtDecision.Allowed -> Unit
+        }
+    }
+
+    /**
+     * Applies the owner-promotion rule (domain/OwnerPromotion.kt), the one place the role switch happens: the real
+     * backend may decide it differently (its own role field, a review step), and then only this changes.
+     *
+     * A player's first court makes the account an owner and cancels its upcoming player bookings for free (slots
+     * released) - only after the user confirmed it. The ban (bannedUntil) is never touched. Already an owner ->
+     * nothing happens. Must run inside a transaction: the rule is re-checked here, so bookings made meanwhile
+     * roll the whole add back instead of being cancelled silently.
+     */
+    private suspend fun promoteToOwnerIfNeeded(userId: String, now: Long, cancelConfirmed: Boolean) {
+        checkOwnerPromotion(userId, now, cancelConfirmed)
+        val u = db.users().get(userId) ?: return
+        if (u.isOwner) return
+        db.bookings().activeUpcomingForPlayer(userId, now).forEach { b ->
+            db.bookings().update(b.copy(status = BookingStatus.CANCELLED.name, activeLock = null, cancelledAt = now))
+            db.noShows().log(EventLogEntity(userId = userId, bookingId = b.id, type = "CANCELLED", details = "ROLE_CHANGED_TO_OWNER", at = now))
+        }
+        db.users().update(u.copy(isOwner = true))
+        db.noShows().log(EventLogEntity(userId = userId, bookingId = null, type = "ROLE_CHANGED_TO_OWNER", details = null, at = now))
     }
 
     override fun observeCourtBookings(courtId: Long): Flow<List<Booking>> =
@@ -627,71 +676,6 @@ class FakeRatingRepository @Inject constructor(
     }
 }
 
-// ───────────────────────────── Owner applications + mock admin ─────────────────────────────
-
-@OptIn(ExperimentalCoroutinesApi::class)
-@Singleton
-class FakeAdminRepository @Inject constructor(
-    private val db: AppDatabase,
-    private val clock: AppClock,
-    private val network: FakeNetwork,
-    private val notifications: NotificationRepository,
-    private val texts: Texts,
-) : AdminRepository {
-    override fun observePending(): Flow<List<OwnerApplication>> = combine(
-        db.misc().observePendingApplications(), db.users().observeAll(),
-    ) { apps, users ->
-        val names = users.associate { it.id to it.name }
-        apps.map { it.toDomain(names[it.userId].orEmpty()) }
-    }
-
-    override suspend fun approve(applicationId: Long) {
-        val a = db.misc().getApplication(applicationId) ?: err(ErrorCode.NOT_FOUND)
-        if (a.status != ApplicationStatus.PENDING.name) return
-        if (db.users().get(a.userId)?.isOwner == true) err(ErrorCode.INVALID_STATE) // one court per owner account
-        network.call()
-        val now = clock.now()
-        val ll = parseLatLng(a.mapsLink) ?: (30.0444 to 31.2357)
-        val hours = parseWorkingHours(a.workingHours) ?: (16 to 26)
-        db.withTransaction {
-            val courtId = db.courts().insert(
-                CourtEntity(
-                    ownerId = a.userId, name = a.courtName, nameEn = a.courtName, area = Area.guess(a.address).name,
-                    address = a.address, addressEn = a.address, lat = ll.first, lng = ll.second,
-                    // Court phone = the owner account phone at approval time (kept in sync by updatePhone).
-                    phone = db.users().get(a.userId)?.phone?.let(::normalizeEgyptianMobile) ?: a.phone,
-                    surface = a.surface, format = 5, pricePerHour = a.pricePerHour,
-                    openHour = hours.first, closeHour = hours.second,
-                    hasLight = a.hasLight, hasShower = a.hasShower, hasParking = a.hasParking, hasCafeteria = a.hasCafeteria,
-                    photos = a.photos.ifBlank { "court_6_1|court_6_2|court_6_3" },
-                    ratingSum = 0, ratingCount = 0, workingHoursText = a.workingHours.ifBlank { null },
-                ),
-            )
-            db.misc().updateApplication(a.copy(status = ApplicationStatus.APPROVED.name, decidedAt = now, courtId = courtId))
-            // Role switch: the account stops being a player. Its upcoming player bookings are cancelled
-            // for free (slots released) and any player ban no longer applies.
-            db.bookings().activeUpcomingForPlayer(a.userId, now).forEach { b ->
-                db.bookings().update(b.copy(status = BookingStatus.CANCELLED.name, activeLock = null, cancelledAt = now))
-                db.noShows().log(EventLogEntity(userId = a.userId, bookingId = b.id, type = "CANCELLED", details = "ROLE_CHANGED_TO_OWNER", at = now))
-            }
-            db.users().get(a.userId)?.let { db.users().update(it.copy(isOwner = true, bannedUntil = null)) }
-            db.noShows().log(EventLogEntity(userId = a.userId, bookingId = null, type = "APPLICATION_APPROVED", details = "$courtId", at = now))
-        }
-        notifications.notifyUser(a.userId, texts.get(R.string.notif_app_approved_title), texts.get(R.string.notif_app_approved_body), Notifier.CH_OWNER)
-    }
-
-    override suspend fun reject(applicationId: Long, reason: String) {
-        val a = db.misc().getApplication(applicationId) ?: err(ErrorCode.NOT_FOUND)
-        if (a.status != ApplicationStatus.PENDING.name) return
-        if (reason.isBlank()) err(ErrorCode.VALIDATION)
-        network.call()
-        val now = clock.now()
-        db.misc().updateApplication(a.copy(status = ApplicationStatus.REJECTED.name, rejectReason = reason.trim(), decidedAt = now))
-        db.noShows().log(EventLogEntity(userId = a.userId, bookingId = null, type = "APPLICATION_REJECTED", details = reason, at = now))
-        notifications.notifyUser(a.userId, texts.get(R.string.notif_app_rejected_title), texts.get(R.string.notif_app_rejected_body, reason.trim()), Notifier.CH_OWNER)
-    }
-}
-
 /** "16-26", "4م - 2ص", "16:00 - 02:00" → (open, close) with close > 24 for after-midnight. */
 fun parseWorkingHours(text: String): Pair<Int, Int>? {
     val nums = Regex("(\\d{1,2})(?::\\d{2})?\\s*([صمapAP]?)").findAll(text).toList()
@@ -708,57 +692,6 @@ fun parseWorkingHours(text: String): Pair<Int, Int>? {
     if (close <= open) close += 24
     if (close > 30 || close - open > 24) return null
     return open to close
-}
-
-@OptIn(ExperimentalCoroutinesApi::class)
-@Singleton
-class FakeApplicationRepository @Inject constructor(
-    private val db: AppDatabase,
-    private val session: Session,
-    private val clock: AppClock,
-    private val network: FakeNetwork,
-    private val store: SettingsStore,
-    private val admin: FakeAdminRepository,
-    @AppScope private val scope: CoroutineScope,
-) : ApplicationRepository {
-    override suspend fun submit(form: ApplicationForm): OwnerApplication {
-        val user = session.requirePlayer()
-        // A pending request must be answered first, otherwise approving both would create two courts.
-        if (db.misc().latestApplication(user.id)?.status == ApplicationStatus.PENDING.name) err(ErrorCode.INVALID_STATE)
-        // The court phone is the applicant's account phone: it must exist and be a valid Egyptian mobile.
-        val phone = user.phone?.let(::normalizeEgyptianMobile) ?: err(ErrorCode.PHONE_MISSING_FOR_VENUE)
-        if (form.courtName.isBlank() || form.address.isBlank() ||
-            !isGoogleMapsLink(form.mapsLink) || form.pricePerHour <= 0 || parseWorkingHours(form.workingHours) == null
-        ) {
-            err(ErrorCode.VALIDATION)
-        }
-        network.call()
-        val now = clock.now()
-        val entity = OwnerApplicationEntity(
-            userId = user.id, courtName = form.courtName.trim(), address = form.address.trim(), mapsLink = form.mapsLink.trim(),
-            phone = phone, surface = form.surface.name, pricePerHour = form.pricePerHour,
-            workingHours = form.workingHours.trim(), hasLight = form.hasLight, hasShower = form.hasShower,
-            hasParking = form.hasParking, hasCafeteria = form.hasCafeteria, photos = form.photos.joinPhotos(),
-            status = ApplicationStatus.PENDING.name, rejectReason = null, createdAt = now, decidedAt = null, courtId = null,
-        )
-        val id = db.misc().insertApplication(entity)
-        db.noShows().log(EventLogEntity(userId = user.id, bookingId = null, type = "APPLICATION_SUBMITTED", details = "$id", at = now))
-        if (store.current().autoApprove) {
-            scope.launch {
-                delay(AUTO_APPROVE_MS)
-                runCatching { admin.approve(id) }
-            }
-        }
-        return entity.copy(id = id).toDomain(user.name)
-    }
-
-    override fun observeMine(): Flow<OwnerApplication?> = session.userId.flatMapLatest { id ->
-        if (id == null) flowOf(null) else combine(db.misc().observeLatestApplication(id), db.users().observe(id)) { a, u ->
-            a?.toDomain(u?.name.orEmpty())
-        }
-    }
-
-    companion object { const val AUTO_APPROVE_MS = 30_000L }
 }
 
 // ───────────────────────────── Notifications ─────────────────────────────
@@ -870,8 +803,6 @@ class FakeDevRepository @Inject constructor(
     } ?: db.bookings().nextUpcoming(clock.now())
 
     override suspend fun setSimulateNetworkError(enabled: Boolean) { store.setSimulateNetworkError(enabled) }
-
-    override suspend fun setAutoApprove(enabled: Boolean) { store.setAutoApprove(enabled) }
 
     override suspend fun sendTestNotification() {
         notifier.show(texts.get(R.string.notif_test_title), texts.get(R.string.notif_test_body), Notifier.CH_BOOKINGS)

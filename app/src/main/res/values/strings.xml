@@ -76,10 +76,6 @@
     <string name="notif_objection_accepted_body">The report was cancelled and won\'t count against you.</string>
     <string name="notif_objection_rejected_title">Objection rejected</string>
     <string name="notif_objection_rejected_body">The owner rejected the objection; the report stands.</string>
-    <string name="notif_app_approved_title">Your court was approved 🏟️</string>
-    <string name="notif_app_approved_body">The "My court" tab is now available.</string>
-    <string name="notif_app_rejected_title">Court application rejected</string>
-    <string name="notif_app_rejected_body">Reason: %1$s</string>
     <string name="notif_test_title">Test notification</string>
     <string name="notif_test_body">Notifications are working 👌</string>
 
@@ -117,12 +113,8 @@
     <string name="login_otp_label">Enter the code (6 digits)</string>
     <string name="login_resend">Resend code</string>
     <string name="login_resend_in">Resend in %1$s</string>
-    <string name="login_or">or</string>
-    <string name="login_google">Continue with Google</string>
     <string name="login_code_sent">We sent the code to %1$s</string>
     <string name="login_debug_otp_hint">Debug build: the code is %1$s</string>
-    <string name="google_picker_title">Choose a Google account</string>
-    <string name="google_picker_body">to continue to CourtPulse</string>
     <string name="apply_maps_label">Google Maps link</string>
     <string name="apply_maps_error">Paste a valid Google Maps link (e.g. https://maps.app.goo.gl/…)</string>
     <string name="apply_phone_error">Enter a valid Egyptian mobile number (e.g. 01012345678)</string>
@@ -144,4 +136,12 @@
     <string name="err_otp_expired">This code has expired. Request a new one.</string>
     <string name="err_too_many_otp">Too many wrong tries. Request a new code.</string>
     <string name="err_name_required">Enter your full name.</string>
+
+    <!-- Add court: ban + role-switch confirmation -->
+    <string name="err_banned_add_court">Your account is suspended, so you can\'t add a court until the suspension ends.</string>
+    <string name="err_confirm_cancel_bookings">Confirm cancelling your upcoming bookings first.</string>
+    <string name="add_court_cancel_title">Cancel your bookings?</string>
+    <string name="add_court_cancel_body">Adding a court turns your account into a court-owner account. Your upcoming player bookings (%1$d) will be cancelled for free and the slots released.</string>
+    <string name="add_court_cancel_confirm">Cancel bookings &amp; add court</string>
+    <string name="add_court_cancel_keep">Keep my bookings</string>
 </resources>

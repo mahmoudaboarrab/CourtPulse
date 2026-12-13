@@ -80,7 +80,6 @@ import com.courtpulse.app.core.ErrorCode
 import com.courtpulse.app.data.auth.OtpManager
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.AuthRules
-import com.courtpulse.app.domain.GoogleAccount
 import com.courtpulse.app.domain.OtpPurpose
 import com.courtpulse.app.domain.PasswordRule
 import com.courtpulse.app.domain.SignUpForm
@@ -467,7 +466,6 @@ data class LoginUi(
     val rememberMe: Boolean = true,
     /** Set by the first submit: from then on every field shows its error. */
     val submitted: Boolean = false,
-    val googlePicker: Boolean = false,
 ) {
     val emailValid: Boolean get() = AuthRules.isValidEmail(email)
     val emailError: Boolean get() = (submitted || '@' in email) && !emailValid
@@ -478,7 +476,6 @@ data class LoginUi(
 class LoginViewModel @Inject constructor(private val auth: AuthRepository) : CpViewModel() {
     private val _ui = MutableStateFlow(LoginUi())
     val ui: StateFlow<LoginUi> = _ui.asStateFlow()
-    val googleAccounts: List<GoogleAccount> = auth.googleAccounts()
 
     private val _verify = MutableSharedFlow<String>(extraBufferCapacity = 1)
     /** Correct password but the e-mail was never confirmed: open the code screen. */
@@ -504,13 +501,6 @@ class LoginViewModel @Inject constructor(private val auth: AuthRepository) : CpV
             runCatching { auth.continueVerification(email) }
             _verify.emit(AuthRules.normalizeEmail(email))
         }
-    }
-
-    fun showGoogle(show: Boolean) = _ui.update { it.copy(googlePicker = show) }
-
-    fun google(account: GoogleAccount) {
-        showGoogle(false)
-        action("google") { auth.signInWithGoogle(account) }
     }
 }
 
@@ -548,12 +538,6 @@ fun LoginScreen(
                 size = BtnSize.Lg, loading = busy == "signin",
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-            HDivider(Modifier.weight(1f))
-            Text(stringResource(R.string.login_or), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
-            HDivider(Modifier.weight(1f))
-        }
-        GoogleButton(loading = busy == "google") { vm.showGoogle(true) }
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -562,52 +546,6 @@ fun LoginScreen(
             Text(stringResource(R.string.login_no_account), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant)
             TextLink(stringResource(R.string.login_sign_up_now), onSignUp)
         }
-    }
-
-    if (ui.googlePicker) {
-        CpDialog(
-            title = stringResource(R.string.google_picker_title),
-            body = stringResource(R.string.google_picker_body),
-            onDismiss = { vm.showGoogle(false) },
-        ) {
-            vm.googleAccounts.forEach { acc ->
-                Row(
-                    Modifier.fillMaxWidth().clip(CpShapes.md).background(CpColors.SurfaceContainerHigh)
-                        .border(1.dp, CpColors.OutlineVariant, CpShapes.md)
-                        .clickable(role = Role.Button) { vm.google(acc) }.padding(CpSpacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(CpSpacing.md),
-                ) {
-                    Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(CpColors.Primary.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(acc.name.take(1), style = CpTheme.type.titleMd, color = CpColors.Primary)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(acc.name, style = CpTheme.type.titleMd, color = CpColors.OnSurface, maxLines = 1)
-                        LtrText(acc.email, CpTheme.type.monoSm, CpColors.OnSurfaceVariant)
-                    }
-                }
-            }
-            CpButton(stringResource(R.string.action_cancel), { vm.showGoogle(false) }, Modifier.fillMaxWidth(), style = BtnStyle.Muted)
-        }
-    }
-}
-
-/** `button-secondary`: surface-container-high, outline border, rounded-md, Google mark. */
-@Composable
-private fun GoogleButton(loading: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(CpShapes.md).background(CpColors.SurfaceContainerHigh)
-            .border(1.dp, CpColors.Outline, CpShapes.md)
-            .clickable(enabled = !loading, role = Role.Button, onClick = onClick)
-            .padding(horizontal = CpSpacing.lg, vertical = CpSpacing.md).height(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(painterResource(R.drawable.ic_google), null, Modifier.size(20.dp))
-        Text(stringResource(R.string.login_google), style = CpTheme.type.labelLg, color = CpColors.OnSurface)
     }
 }
 

@@ -32,8 +32,6 @@ enum class BookingStatus { CONFIRMED, ATTENDED, CANCELLED, NO_SHOW }
 
 enum class ReportStatus { ACTIVE, OBJECTION_PENDING, OBJECTION_REJECTED, CANCELLED }
 
-enum class ApplicationStatus { PENDING, APPROVED, REJECTED }
-
 enum class SlotState { AVAILABLE, BOOKED, CLOSED, PAST }
 
 data class User(
@@ -155,37 +153,19 @@ data class OwnerStats(
     val pendingObjections: Int,
 )
 
-data class OwnerApplication(
-    val id: Long,
-    val userId: String,
-    val applicantName: String,
-    val courtName: String,
-    val address: String,
-    val mapsLink: String,
-    val phone: String,
-    val surface: Surface,
-    val pricePerHour: Int,
-    val workingHours: String,
-    val hasLight: Boolean,
-    val hasShower: Boolean,
-    val hasParking: Boolean,
-    val hasCafeteria: Boolean,
-    val photos: List<String>,
-    val status: ApplicationStatus,
-    val rejectReason: String?,
-    val createdAt: Long,
-) {
-    val requestNumber: String get() = "#REQ-" + (4091 + id)
-}
-
-/** The court phone is not part of the form: the repository takes the applicant's account phone. */
-data class ApplicationForm(
+/**
+ * "سجّل ملعبك" / "إضافة ملعب": a new court, live immediately (no admin review).
+ * The court phone is not part of the form: the repository takes the account phone.
+ */
+data class NewCourtForm(
     val courtName: String,
     val address: String,
     val mapsLink: String,
     val surface: Surface,
     val pricePerHour: Int,
-    val workingHours: String,
+    /** Slot ids: close > 24 means after midnight (16 -> 26 = 16:00 - 02:00). */
+    val openHour: Int,
+    val closeHour: Int,
     val hasLight: Boolean,
     val hasShower: Boolean,
     val hasParking: Boolean,
@@ -210,8 +190,6 @@ data class CourtEdit(
 )
 
 data class LogEntry(val type: String, val details: String?, val at: Long)
-
-data class GoogleAccount(val name: String, val email: String)
 
 enum class CancelOutcome { FREE, LATE_COUNTED_AS_NO_SHOW }
 

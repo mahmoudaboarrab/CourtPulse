@@ -165,9 +165,6 @@
     <string name="profile_cta_title">List your court 🏟️</string>
     <string name="profile_cta_body">Join CourtPulse and get more bookings for your court.</string>
     <string name="profile_cta_button">Start now</string>
-    <string name="profile_cta_pending_body">Your application is under review; we will notify you once approved.</string>
-    <string name="profile_cta_rejected_body">Your application was rejected. Edit it and resubmit.</string>
-    <string name="profile_cta_view">View application status</string>
     <string name="profile_owner_title">Your court is live</string>
     <string name="profile_owner_body">Manage bookings, hours and court details.</string>
     <string name="profile_owner_button">Open my court</string>
@@ -188,30 +185,14 @@
     <string name="apply_surface">Surface type</string>
     <string name="apply_price">Price per hour (EGP)</string>
     <string name="apply_hours">Working hours</string>
-    <string name="apply_hours_ph">Daily from 4:00 PM to 2:00 AM</string>
     <string name="apply_amenities">Available amenities</string>
-    <string name="apply_submit">Submit for review</string>
-    <string name="apply_submitted">Your application was submitted for review</string>
-
-    <!-- Application status -->
-    <string name="app_status_title">Court application status</string>
-    <string name="app_submitted_at">Submitted on</string>
-    <string name="app_pending_title">Your application is under review</string>
-    <string name="app_pending_body">The CourtPulse team is reviewing your court details. We will notify you as soon as it is approved.</string>
-    <string name="app_approved_title">Application approved</string>
-    <string name="app_approved_body">Congrats! You can now manage your court from the My court tab.</string>
-    <string name="app_rejected_title">Application rejected</string>
-    <string name="app_rejected_reason">Rejection reason from the admin:</string>
-    <string name="app_edit_resubmit">Edit and resubmit</string>
-    <string name="app_open_owner">Open my court</string>
-    <string name="app_none_title">No application yet</string>
-    <string name="app_none_body">You have not applied to list a court yet.</string>
-    <string name="app_dev_hint">Testing: open Dev Tools and approve or reject the application as the admin.</string>
+    <string name="apply_submit">Add court</string>
+    <string name="apply_submitted">Your court was added and is now live</string>
 
     <!-- Owner dashboard -->
     <string name="owner_dashboard">Dashboard</string>
     <string name="owner_no_court_title">No court linked to this account</string>
-    <string name="owner_no_court_body">Once your court application is approved, the court shows up here.</string>
+    <string name="owner_no_court_body">Add your first court from your profile (List your court) and it shows up here.</string>
     <string name="owner_stat_total">Total bookings</string>
     <string name="owner_stat_attended">Attended</string>
     <string name="owner_stat_no_show">No-show</string>
@@ -310,18 +291,6 @@
     <string name="dev_section_network">Network</string>
     <string name="dev_network_error">Simulate network error</string>
     <string name="dev_network_error_body">Every request fails until you turn this off.</string>
-    <string name="dev_section_admin">Admin: court applications</string>
-    <string name="dev_auto_approve">Auto-approve</string>
-    <string name="dev_auto_approve_body">New applications are approved automatically after 30 seconds.</string>
-    <string name="dev_no_pending">No applications waiting for review</string>
-    <string name="dev_applicant">%1$s — %2$s</string>
-    <string name="dev_photos_count">%1$d photos</string>
-    <string name="dev_approve">Approve</string>
-    <string name="dev_reject">Reject</string>
-    <string name="dev_reject_title">Rejection reason</string>
-    <string name="dev_reject_placeholder">e.g. Photos are blurry, upload clearer pictures of the pitch.</string>
-    <string name="dev_approved">Application approved</string>
-    <string name="dev_rejected">Application rejected</string>
     <string name="dev_section_misc">Other</string>
     <string name="dev_test_notification">Send test notification</string>
     <string name="dev_notification_sent">Notification sent</string>

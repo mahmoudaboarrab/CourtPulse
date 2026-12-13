@@ -202,24 +202,6 @@ interface MiscDao {
     fun observeRatings(courtId: Long): Flow<List<RatingEntity>>
 
     @Insert
-    suspend fun insertApplication(a: OwnerApplicationEntity): Long
-
-    @Update
-    suspend fun updateApplication(a: OwnerApplicationEntity)
-
-    @Query("SELECT * FROM owner_applications WHERE id = :id")
-    suspend fun getApplication(id: Long): OwnerApplicationEntity?
-
-    @Query("SELECT * FROM owner_applications WHERE userId = :userId ORDER BY createdAt DESC LIMIT 1")
-    fun observeLatestApplication(userId: String): Flow<OwnerApplicationEntity?>
-
-    @Query("SELECT * FROM owner_applications WHERE userId = :userId ORDER BY createdAt DESC LIMIT 1")
-    suspend fun latestApplication(userId: String): OwnerApplicationEntity?
-
-    @Query("SELECT * FROM owner_applications WHERE status = 'PENDING' ORDER BY createdAt")
-    fun observePendingApplications(): Flow<List<OwnerApplicationEntity>>
-
-    @Insert
     suspend fun queueNotification(n: QueuedNotificationEntity): Long
 
     @Query("SELECT * FROM queued_notifications WHERE userId = :userId AND delivered = 0 ORDER BY createdAt")

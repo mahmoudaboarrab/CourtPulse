@@ -18,10 +18,10 @@ data class UserEntity(
     /** Epoch millis until which the account is banned (3 no-shows), null = not banned. */
     val bannedUntil: Long?,
     val createdAt: Long,
-    /** PBKDF2 hash (see PasswordHasher); null = Google-only account or a pre-v3 account without a password yet. */
+    /** PBKDF2 hash (see PasswordHasher); null = an old account without a password yet (pre-v3 or the removed Google sign-in). */
     val passwordHash: String? = null,
     /**
-     * Set by the e-mail OTP, Google sign-in or a password reset. DB default 1: pre-v3 accounts
+     * Set by the e-mail OTP or a password reset. DB default 1: pre-v3 accounts
      * signed in through an e-mailed code, so their address is already proven.
      */
     @ColumnInfo(defaultValue = "1") val emailVerified: Boolean = false,
@@ -154,30 +154,6 @@ data class FavoriteEntity(
     val userId: String,
     val courtId: Long,
     val createdAt: Long,
-)
-
-@Entity(tableName = "owner_applications", indices = [Index("userId")])
-data class OwnerApplicationEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val userId: String,
-    val courtName: String,
-    val address: String,
-    val mapsLink: String,
-    val phone: String,
-    val surface: String,
-    val pricePerHour: Int,
-    val workingHours: String,
-    val hasLight: Boolean,
-    val hasShower: Boolean,
-    val hasParking: Boolean,
-    val hasCafeteria: Boolean,
-    val photos: String,
-    /** [com.courtpulse.app.domain.ApplicationStatus] name. */
-    val status: String,
-    val rejectReason: String?,
-    val createdAt: Long,
-    val decidedAt: Long?,
-    val courtId: Long?,
 )
 
 /** Push notifications addressed to a user who is not the active one on this device. */

@@ -158,17 +158,6 @@ class AuthEngineTest {
         expect(ErrorCode.INVALID_EMAIL_FORMAT) { engine.requestPasswordReset("ghost") }
     }
 
-    @Test fun googleSignInMarksTheEmailVerified() = runTest {
-        signUp()
-        val u = engine.signInWithGoogle("Ahmed", "PLAYER@test.com")
-        assertEquals("u_1", u.id)
-        assertTrue(u.emailVerified)
-        assertNull(u.passwordHash)
-        val fresh = engine.signInWithGoogle("Sara", "sara@gmail.com")
-        assertTrue(fresh.emailVerified)
-        assertFalse(fresh.avatarPromptDone)
-    }
-
     @Test fun pendingVerificationSurvivesAppRestart() = runTest {
         signUp()
         val code = lastCode()

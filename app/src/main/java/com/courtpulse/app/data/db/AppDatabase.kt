@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.DeleteColumn
 import androidx.room.RoomDatabase
 import androidx.room.migration.AutoMigrationSpec
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -15,12 +17,12 @@ import androidx.room.migration.AutoMigrationSpec
         NoShowReportEntity::class,
         RatingEntity::class,
         FavoriteEntity::class,
-        OwnerApplicationEntity::class,
         QueuedNotificationEntity::class,
         EventLogEntity::class,
         OtpEntity::class,
     ],
-    version = 4,
+    // v5: manual MIGRATION_4_5 below (the owner-application flow was removed).
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = AppDatabase.DropCourtCancellationPolicy::class),
@@ -47,5 +49,19 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "courtpulse.db"
+
+        /**
+         * v5: "سجّل ملعبك" no longer goes through an application + admin approval.
+         * Nothing is deleted: approved applications already became rows in `courts`, and the old
+         * application rows are kept, renamed to an archive table the app no longer reads.
+         * Users, courts, bookings, reports, ratings, favorites and logs are untouched.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `owner_applications` RENAME TO `archived_owner_applications`")
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_4_5)
     }
 }

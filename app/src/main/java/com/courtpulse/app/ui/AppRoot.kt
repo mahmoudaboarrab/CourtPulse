@@ -92,8 +92,7 @@ import com.courtpulse.app.ui.owner.ManageSlotsScreen
 import com.courtpulse.app.ui.owner.OwnerBookingsScreen
 import com.courtpulse.app.ui.owner.OwnerDashboardScreen
 import com.courtpulse.app.ui.owner.OwnerObjectionScreen
-import com.courtpulse.app.ui.player.ApplicationStatusScreen
-import com.courtpulse.app.ui.player.ApplyScreen
+import com.courtpulse.app.ui.player.AddCourtScreen
 import com.courtpulse.app.ui.player.BannedScreen
 import com.courtpulse.app.ui.player.BookingSuccessScreen
 import com.courtpulse.app.ui.player.CourtDetailsScreen
@@ -136,8 +135,7 @@ import kotlin.reflect.KClass
 @Serializable data class BookingSuccessRoute(val bookingId: Long)
 @Serializable data class RateRoute(val bookingId: Long)
 @Serializable data class ObjectionRoute(val bookingId: Long)
-@Serializable data object ApplyRoute
-@Serializable data object ApplicationStatusRoute
+@Serializable data object AddCourtRoute
 @Serializable data object OwnerBookingsRoute
 @Serializable data object ManageSlotsRoute
 @Serializable data object EditCourtRoute
@@ -168,7 +166,7 @@ fun AppRoot(vm: AppViewModel, state: AppState?) {
                 state.banned -> key("banned", user.id) { BannedNav(vm) }
                 // Optional photo step right after the first sign-in (saved or skipped once per account).
                 !user.avatarPromptDone -> key("avatar", user.id) { ProfilePhotoScreen() }
-                // Keyed on the role too: when an application is approved the whole graph switches to the owner one.
+                // Keyed on the role too: when a player adds their first court the whole graph switches to the owner one.
                 else -> key("main", user.id, user.isOwner) { MainNav(vm, user.isOwner) }
             }
             NoticeBanner(vm)
@@ -331,20 +329,8 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
                     composable<BookingSuccessRoute> { BookingSuccessScreen(onClose = back, onMyBookings = { goTab(MyBookingsRoute) }) }
                     composable<RateRoute> { RateScreen(onBack = back) }
                     composable<ObjectionRoute> { ObjectionScreen(onBack = back) }
-                    composable<ApplyRoute> {
-                        ApplyScreen(
-                            onBack = back,
-                            onSubmitted = { nav.navigate(ApplicationStatusRoute) { popUpTo<ApplyRoute> { inclusive = true } } },
-                        )
-                    }
-                    composable<ApplicationStatusRoute> {
-                        ApplicationStatusScreen(
-                            onBack = back,
-                            onEdit = { nav.navigate(ApplyRoute) { popUpTo<ApplicationStatusRoute> { inclusive = true } } },
-                            // Approval flips the role and AppRoot swaps to the owner graph by itself.
-                            onOpenOwner = back,
-                        )
-                    }
+                    // The first court flips the role and AppRoot swaps to the owner graph by itself.
+                    composable<AddCourtRoute> { AddCourtScreen(onBack = back, onAdded = { back() }) }
                 } else {
                     composable<OwnerRoute> {
                         OwnerDashboardScreen(
@@ -365,8 +351,7 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
                     ProfileScreen(
                         onToggleLanguage = vm::toggleLanguage,
                         onLogout = vm::logout,
-                        onApply = { if (!isOwner) nav.navigate(ApplyRoute) },
-                        onApplicationStatus = { if (!isOwner) nav.navigate(ApplicationStatusRoute) },
+                        onAddCourt = { if (!isOwner) nav.navigate(AddCourtRoute) },
                         onOwnerArea = { if (isOwner) goTab(OwnerRoute) },
                         onTerms = { nav.navigate(TermsRoute) },
                         onDevTools = { nav.navigate(DevToolsRoute) },

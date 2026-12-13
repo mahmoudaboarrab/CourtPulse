@@ -51,7 +51,6 @@ data class AppSettings(
     val termsAccepted: Boolean = false,
     val clockOffsetMs: Long = 0,
     val simulateNetworkError: Boolean = false,
-    val autoApprove: Boolean = false,
     /** "تذكرني": false = the session ends when the app is closed. */
     val rememberMe: Boolean = true,
 )
@@ -74,7 +73,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     suspend fun setTermsAccepted(v: Boolean) = ds.edit { it[K_TERMS] = v }
     suspend fun setClockOffset(v: Long) = ds.edit { it[K_CLOCK] = v }
     suspend fun setSimulateNetworkError(v: Boolean) = ds.edit { it[K_NET_ERR] = v }
-    suspend fun setAutoApprove(v: Boolean) = ds.edit { it[K_AUTO] = v }
     suspend fun clearAll() = ds.edit { prefs ->
         val lang = prefs[K_LANG]
         prefs.clear()
@@ -87,7 +85,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         private val K_TERMS = booleanPreferencesKey("terms_accepted")
         private val K_CLOCK = longPreferencesKey("clock_offset")
         private val K_NET_ERR = booleanPreferencesKey("simulate_network_error")
-        private val K_AUTO = booleanPreferencesKey("auto_approve")
         private val K_REMEMBER = booleanPreferencesKey("remember_me")
 
         private fun Preferences.toSettings() = AppSettings(
@@ -96,7 +93,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
             termsAccepted = this[K_TERMS] ?: false,
             clockOffsetMs = this[K_CLOCK] ?: 0L,
             simulateNetworkError = this[K_NET_ERR] ?: false,
-            autoApprove = this[K_AUTO] ?: false,
             rememberMe = this[K_REMEMBER] ?: true,
         )
 
@@ -137,6 +133,10 @@ enum class ErrorCode {
     INVALID_PHONE,
     /** Registering a court needs a mobile on the account (the court number mirrors it). */
     PHONE_MISSING_FOR_VENUE,
+    /** A suspended account tried to add a court (becoming an owner never lifts a ban). */
+    BANNED_CANNOT_ADD_COURT,
+    /** The first court would cancel the account's upcoming player bookings: the user must confirm first. */
+    CONFIRM_CANCEL_PLAYER_BOOKINGS,
 
     // ── Auth (e-mail + password + e-mail OTP) ──
     INVALID_EMAIL_FORMAT,

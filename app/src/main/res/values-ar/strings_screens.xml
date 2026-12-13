@@ -165,9 +165,6 @@
     <string name="profile_cta_title">سجل ملعبك 🏟️</string>
     <string name="profile_cta_body">انضم لـ CourtPulse واستقبل حجوزات أكتر لملعبك.</string>
     <string name="profile_cta_button">ابدأ الآن</string>
-    <string name="profile_cta_pending_body">طلبك قيد المراجعة، هنبلغك أول ما يتقبل.</string>
-    <string name="profile_cta_rejected_body">طلبك اترفض، عدّله وابعته تاني.</string>
-    <string name="profile_cta_view">عرض حالة الطلب</string>
     <string name="profile_owner_title">ملعبك جاهز</string>
     <string name="profile_owner_body">أدر الحجوزات والمواعيد وبيانات ملعبك.</string>
     <string name="profile_owner_button">افتح ملعبي</string>
@@ -188,30 +185,14 @@
     <string name="apply_surface">نوع الأرضية</string>
     <string name="apply_price">السعر في الساعة (ج.م)</string>
     <string name="apply_hours">مواعيد العمل</string>
-    <string name="apply_hours_ph">يومياً من 4:00 عصراً حتى 2:00 صباحاً</string>
     <string name="apply_amenities">المرافق المتاحة</string>
-    <string name="apply_submit">إرسال الطلب للمراجعة</string>
-    <string name="apply_submitted">تم إرسال طلبك للمراجعة</string>
-
-    <!-- Application status -->
-    <string name="app_status_title">حالة طلب تسجيل الملعب</string>
-    <string name="app_submitted_at">تاريخ التقديم</string>
-    <string name="app_pending_title">طلبك قيد المراجعة</string>
-    <string name="app_pending_body">فريق CourtPulse بيراجع بيانات ملعبك، وهنبعتلك إشعار أول ما الطلب يتقبل.</string>
-    <string name="app_approved_title">تمت الموافقة على الطلب</string>
-    <string name="app_approved_body">مبروك! تقدر دلوقتي تدير ملعبك من تبويب «ملعبي».</string>
-    <string name="app_rejected_title">تم رفض الطلب</string>
-    <string name="app_rejected_reason">سبب الرفض من الإدارة:</string>
-    <string name="app_edit_resubmit">تعديل وإعادة الإرسال</string>
-    <string name="app_open_owner">افتح ملعبي</string>
-    <string name="app_none_title">مفيش طلب لسه</string>
-    <string name="app_none_body">لسه مقدمتش طلب لتسجيل ملعب.</string>
-    <string name="app_dev_hint">للتجربة: افتح Dev Tools ووافق على الطلب أو ارفضه كأدمن.</string>
+    <string name="apply_submit">إضافة الملعب</string>
+    <string name="apply_submitted">تم إضافة ملعبك وبقى متاح للحجز</string>
 
     <!-- Owner dashboard -->
     <string name="owner_dashboard">لوحة التحكم</string>
     <string name="owner_no_court_title">مفيش ملعب مربوط بالحساب</string>
-    <string name="owner_no_court_body">لما طلب تسجيل الملعب يتقبل، الملعب هيظهر هنا.</string>
+    <string name="owner_no_court_body">ضيف أول ملعب من صفحتك (سجّل ملعبك) وهيظهر هنا.</string>
     <string name="owner_stat_total">إجمالي الحجوزات</string>
     <string name="owner_stat_attended">حضروا</string>
     <string name="owner_stat_no_show">عدم حضور</string>
@@ -310,18 +291,6 @@
     <string name="dev_section_network">الشبكة</string>
     <string name="dev_network_error">محاكاة خطأ في الشبكة</string>
     <string name="dev_network_error_body">كل الطلبات هتفشل لحد ما تقفله.</string>
-    <string name="dev_section_admin">الأدمن: طلبات الملاعب</string>
-    <string name="dev_auto_approve">موافقة تلقائية</string>
-    <string name="dev_auto_approve_body">أي طلب جديد يتقبل لوحده بعد 30 ثانية.</string>
-    <string name="dev_no_pending">مفيش طلبات مستنية مراجعة</string>
-    <string name="dev_applicant">%1$s — %2$s</string>
-    <string name="dev_photos_count">%1$d صور</string>
-    <string name="dev_approve">موافقة</string>
-    <string name="dev_reject">رفض</string>
-    <string name="dev_reject_title">سبب الرفض</string>
-    <string name="dev_reject_placeholder">مثال: الصور مش واضحة، ارفع صور أوضح للأرضية.</string>
-    <string name="dev_approved">تمت الموافقة على الطلب</string>
-    <string name="dev_rejected">تم رفض الطلب</string>
     <string name="dev_section_misc">أخرى</string>
     <string name="dev_test_notification">ابعت إشعار تجريبي</string>
     <string name="dev_notification_sent">تم إرسال الإشعار</string>
