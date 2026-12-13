@@ -7,8 +7,12 @@ import com.courtpulse.app.core.AppClock
 import com.courtpulse.app.core.DevClock
 import com.courtpulse.app.data.auth.AuthEngine
 import com.courtpulse.app.data.auth.EmailSender
+import com.courtpulse.app.data.auth.LocalOtpGateway
 import com.courtpulse.app.data.auth.LogcatEmailSender
+import com.courtpulse.app.data.auth.NotConnectedOtpTransport
+import com.courtpulse.app.data.auth.OtpGateway
 import com.courtpulse.app.data.auth.OtpManager
+import com.courtpulse.app.data.auth.RemoteOtpGateway
 import com.courtpulse.app.data.auth.RoomAuthUserStore
 import com.courtpulse.app.data.auth.RoomOtpStore
 import com.courtpulse.app.data.db.AppDatabase
@@ -77,10 +81,22 @@ object AppModule {
     @Singleton
     fun otpManager(db: AppDatabase, clock: AppClock): OtpManager = OtpManager(RoomOtpStore(db.otps()), clock::now)
 
+    /**
+     * THE OTP switch. false = LocalOtpGateway (current behaviour, default).
+     * true = RemoteOtpGateway: only after data/auth/OtpApi.kt has the real backend shape and Phase 6
+     * provides an HTTP OtpTransport (today NotConnectedOtpTransport fails every call with NETWORK).
+     */
+    const val USE_REMOTE_OTP = false
+
     @Provides
     @Singleton
-    fun authEngine(db: AppDatabase, otps: OtpManager, mail: EmailSender, clock: AppClock): AuthEngine =
-        AuthEngine(RoomAuthUserStore(db.users()), otps, mail, clock::now)
+    fun otpGateway(otps: OtpManager, mail: EmailSender): OtpGateway =
+        if (USE_REMOTE_OTP) RemoteOtpGateway(NotConnectedOtpTransport) else LocalOtpGateway(otps, mail)
+
+    @Provides
+    @Singleton
+    fun authEngine(db: AppDatabase, otp: OtpGateway, clock: AppClock): AuthEngine =
+        AuthEngine(RoomAuthUserStore(db.users()), otp, clock::now)
 }
 
 /**

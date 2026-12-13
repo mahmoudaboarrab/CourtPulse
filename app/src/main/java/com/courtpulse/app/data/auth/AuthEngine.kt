@@ -29,8 +29,8 @@ class RoomAuthUserStore(private val dao: UserDao) : AuthUserStore {
  */
 class AuthEngine(
     private val users: AuthUserStore,
-    private val otps: OtpManager,
-    private val mail: EmailSender,
+    /** All OTP operations (Local by default; see [OtpGateway]). */
+    private val otp: OtpGateway,
     private val now: () -> Long,
     private val newUserId: () -> String = { "u_" + UUID.randomUUID().toString().take(8) },
     private val hasher: (String) -> String = PasswordHasher::hash,
@@ -61,7 +61,7 @@ class AuthEngine(
         val e = AuthRules.normalizeEmail(email)
         val user = users.byEmail(e) ?: fail(ErrorCode.INVALID_OTP)
         if (user.emailVerified) return user
-        otps.verify(e, OtpPurpose.VERIFY_EMAIL, code)
+        otp.verify(e, OtpPurpose.VERIFY_EMAIL, code)
         return user.copy(emailVerified = true).also { users.update(it) }
     }
 
@@ -69,7 +69,7 @@ class AuthEngine(
         val e = AuthRules.normalizeEmail(email)
         val user = users.byEmail(e) ?: fail(ErrorCode.NOT_FOUND)
         if (user.emailVerified) fail(ErrorCode.INVALID_STATE)
-        sendCode(e, OtpPurpose.VERIFY_EMAIL)
+        otp.resend(e, OtpPurpose.VERIFY_EMAIL)
     }
 
     /** Back on the code screen (e.g. the app was closed meanwhile): reuses the saved code while it is valid. */
@@ -88,9 +88,9 @@ class AuthEngine(
         if (user.emailVerified) fail(ErrorCode.INVALID_STATE)
         if (new == old) return user
         if (users.byEmail(new) != null) fail(ErrorCode.EMAIL_ALREADY_EXISTS)
-        otps.clear(old, OtpPurpose.VERIFY_EMAIL)
         val moved = user.copy(email = new).also { users.update(it) }
-        sendCode(new, OtpPurpose.VERIFY_EMAIL)
+        // Drops the old e-mail's code and sends a new one to the new e-mail.
+        otp.changeEmail(old, new)
         return moved
     }
 
@@ -108,7 +108,7 @@ class AuthEngine(
         if (!AuthRules.isValidEmail(email)) fail(ErrorCode.INVALID_EMAIL_FORMAT)
         val e = AuthRules.normalizeEmail(email)
         users.byEmail(e) ?: return false
-        sendCode(e, OtpPurpose.RESET_PASSWORD)
+        otp.send(e, OtpPurpose.RESET_PASSWORD)
         return true
     }
 
@@ -117,24 +117,22 @@ class AuthEngine(
         AuthRules.checkNewPassword(fresh, again)?.let(::fail)
         val e = AuthRules.normalizeEmail(email)
         val user = users.byEmail(e) ?: fail(ErrorCode.INVALID_OTP)
-        otps.verify(e, OtpPurpose.RESET_PASSWORD, code)
+        otp.setNewPassword(e, code, fresh)
         // The code proves the mailbox, so the e-mail is verified too.
         return user.copy(passwordHash = hasher(fresh), emailVerified = true).also { users.update(it) }
     }
 
     suspend fun resendRemainingMs(email: String, purpose: OtpPurpose): Long =
-        otps.resendRemainingMs(AuthRules.normalizeEmail(email), purpose)
+        otp.resendRemainingMs(AuthRules.normalizeEmail(email), purpose)
 
-    suspend fun peekCode(email: String, purpose: OtpPurpose): String? = otps.peek(AuthRules.normalizeEmail(email), purpose)
+    suspend fun peekCode(email: String, purpose: OtpPurpose): String? = otp.peekCode(AuthRules.normalizeEmail(email), purpose)
 
-    /** Keeps a still-valid saved code; sends a new one only when none is left and the cooldown is over. */
+    /**
+     * Keeps a still-valid saved code; sends a new one only when none is left and the cooldown is over.
+     * Remote: peek = null and cooldown = 0, so it always asks the backend, which decides.
+     */
     private suspend fun ensureCode(email: String, purpose: OtpPurpose) {
-        if (otps.peek(email, purpose) == null && otps.resendRemainingMs(email, purpose) == 0L) sendCode(email, purpose)
-    }
-
-    private suspend fun sendCode(email: String, purpose: OtpPurpose) {
-        val code = otps.issue(email, purpose)
-        mail.sendOtp(email, purpose, code, (OtpManager.TTL_MS / 60_000L).toInt())
+        if (otp.peekCode(email, purpose) == null && otp.resendRemainingMs(email, purpose) == 0L) otp.send(email, purpose)
     }
 
     private fun fail(code: ErrorCode): Nothing = throw CpException(code)

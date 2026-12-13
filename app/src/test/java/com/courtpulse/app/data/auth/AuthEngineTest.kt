@@ -40,7 +40,7 @@ class AuthEngineTest {
 
     /** A new engine + OTP manager over the same users and saved codes = the app after a restart. */
     private fun newEngine() = AuthEngine(
-        users, OtpManager(otpStore, now = { t }, newCode = { (100000 + ++codes).toString() }), mail, now = { t },
+        users, LocalOtpGateway(OtpManager(otpStore, now = { t }, newCode = { (100000 + ++codes).toString() }), mail), now = { t },
         newUserId = { "u_${++ids}" },
         // Cheap stand-in hash: PBKDF2 itself is covered by PasswordHasherTest.
         hasher = { "h:$it" }, matcher = { p, h -> h == "h:$p" },

@@ -47,8 +47,8 @@ JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug testDebugUnitTest --co
 | 0 | Git snapshot | DONE | `630d5ba chore: snapshot before changes` |
 | 1 | Remove Google sign-in + application/admin flow, Room migration | DONE | `0f2b256` |
 | 2 | Multiple courts per owner | DONE | `078c301` |
-| 4 | Earnings in owner stats | DONE | `feat: owner earnings in stats` |
-| 5 | OTP gateway (Local default + Remote stub) | IN PROGRESS | — |
+| 4 | Earnings in owner stats | DONE | `01f28e9` |
+| 5 | OTP gateway (Local default + Remote stub) | DONE | `feat: OTP gateway (local default, remote stub)` |
 | 3 | Local-only features merged with server data | **POSTPONED until the user sends backend JSON samples** | — |
 | 6 | Retrofit/OkHttp, BuildConfig base URL, secure token, Remote repos behind flag | **POSTPONED until JSON samples** | — |
 | 7 | Final build/tests, review status/diff, commit `feat: multi-field, earnings, OTP gateway, API setup`, `git push origin main` | TODO | — |
@@ -94,6 +94,17 @@ DONE:
 
 Keep sign-up email verification and forgot-password behaviour. One `OtpGateway` interface (send, resend, verify, change email, set new password) with Local (default) and Remote. Remote uses a single route with an `"action"` field; route + request/response models in ONE file marked TODO. Switching = one flag + that file. **No network libraries, no guessed field names** (request shape is temporary with TODO).
 
+DONE:
+- `data/auth/OtpGateway.kt`: interface `OtpGateway` (send, resend, verify, changeEmail, setNewPassword, resendRemainingMs, peekCode).
+  - `LocalOtpGateway(OtpManager, EmailSender)` = the old behaviour, unchanged (Room codes, 10 min, 60 s cooldown, 5 attempts, logcat mail).
+  - `RemoteOtpGateway(OtpTransport)`: every op = one POST to `OtpApi.ROUTE` with an `OtpAction`; server error -> same `ErrorCode`; peek = null, cooldown = 0.
+- `data/auth/OtpApi.kt` = THE TODO file: route placeholder `auth/otp`, `OtpAction` values, `OtpRequest`/`OtpResponse` (Kotlin names only, NOT JSON keys; toString masks code + new password), `OtpTransport`, `NotConnectedOtpTransport` (always NETWORK). No network library added.
+- Flag: `AppModule.USE_REMOTE_OTP = false` in `di/Modules.kt` (provides `OtpGateway`).
+- `AuthEngine(users, otp: OtpGateway, now, ...)`: all OTP calls go through the gateway; "keep a still-valid code" logic unchanged (uses `peekCode` + `resendRemainingMs`). Forgot password: password rules first, then `setNewPassword` (code), then the hash is stored locally.
+- Tests: `AuthEngineTest` (13, unchanged behaviour), `LocalOtpGatewayTest` (6), `RemoteOtpGatewayTest` (6), all green.
+- To go live: backend sends the OTP route + JSON samples -> replace `OtpApi.kt` only, add the HTTP `OtpTransport` (Phase 6), flip the flag.
+- Note: the parameter for the new password is named `fresh` (as in AuthEngine).
+
 ### Phase 6 (POSTPONED)
 
 Retrofit + OkHttp, base URL in BuildConfig, secure token storage, unified errors, loading/error states, Remote repos behind a Fake/Remote flag (Fake default). Needs JSON samples.
@@ -110,3 +121,5 @@ Build + tests pass; review `git status` and `git diff --stat`; no secrets; commi
 - Repository behaviour on Room (Fake repos) has no tests: only pure rules are unit-tested (no Robolectric / Room tests in the project).
 - A player opening an old booking of a deleted court sees its details; booking it fails with NOT_FOUND.
 - Earnings card not checked visually on a device (RTL layout / long numbers).
+- `RemoteOtpGateway` never talked to a real server (no transport, no backend OTP route yet); only tested with a fake transport. With `USE_REMOTE_OTP = true` today every OTP call fails with NETWORK.
+- Sign-up / forgot-password flows after the OtpGateway refactor not re-run by hand on a device (covered by AuthEngineTest only).
