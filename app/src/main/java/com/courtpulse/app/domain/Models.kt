@@ -151,6 +151,8 @@ data class OwnerStats(
     val cancelled: Int,
     val noShow: Int,
     val pendingObjections: Int,
+    /** "إجمالي الأرباح" in EGP: sum of the prices of ATTENDED bookings of the court ([Earnings.attendedTotal]). */
+    val earnings: Int = 0,
 )
 
 /**

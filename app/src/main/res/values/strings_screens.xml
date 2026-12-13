@@ -194,6 +194,7 @@
     <string name="owner_no_court_title">No court linked to this account</string>
     <string name="owner_no_court_body">Add your first court from your profile (List your court) and it shows up here.</string>
     <string name="owner_stat_total">Total bookings</string>
+    <string name="owner_stat_earnings">Total earnings</string>
     <string name="owner_stat_attended">Attended</string>
     <string name="owner_stat_no_show">No-show</string>
     <string name="owner_stat_cancelled">Cancelled</string>

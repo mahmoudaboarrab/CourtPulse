@@ -45,6 +45,7 @@ import com.courtpulse.app.domain.LogEntry
 import com.courtpulse.app.domain.NoShowRepository
 import com.courtpulse.app.domain.NotificationRepository
 import com.courtpulse.app.domain.OwnerRepository
+import com.courtpulse.app.domain.Earnings
 import com.courtpulse.app.domain.OwnerStats
 import com.courtpulse.app.domain.RatingRepository
 import com.courtpulse.app.domain.ReportStatus
@@ -509,6 +510,7 @@ class FakeOwnerRepository @Inject constructor(
             cancelled = list.count { it.status == BookingStatus.CANCELLED },
             noShow = list.count { it.status == BookingStatus.NO_SHOW },
             pendingObjections = pending,
+            earnings = Earnings.attendedTotal(list.map { it.status to it.price }),
         )
     }
 

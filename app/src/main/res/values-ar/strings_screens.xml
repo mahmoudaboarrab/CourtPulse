@@ -194,6 +194,7 @@
     <string name="owner_no_court_title">مفيش ملعب مربوط بالحساب</string>
     <string name="owner_no_court_body">ضيف أول ملعب من صفحتك (سجّل ملعبك) وهيظهر هنا.</string>
     <string name="owner_stat_total">إجمالي الحجوزات</string>
+    <string name="owner_stat_earnings">إجمالي الأرباح</string>
     <string name="owner_stat_attended">حضروا</string>
     <string name="owner_stat_no_show">عدم حضور</string>
     <string name="owner_stat_cancelled">ملغية</string>

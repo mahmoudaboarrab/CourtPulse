@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonOff
@@ -193,7 +194,7 @@ data class OwnerDashboardUi(
     /** All of the owner's courts (picker); [court] is the selected one. */
     val courts: List<Court> = emptyList(),
     val court: Court? = null,
-    val stats: OwnerStats = OwnerStats(0, 0, 0, 0, 0),
+    val stats: OwnerStats = OwnerStats(0, 0, 0, 0, 0, earnings = 0),
     val bookings: List<Booking> = emptyList(),
 )
 
@@ -211,7 +212,7 @@ class OwnerDashboardViewModel @Inject constructor(
         list.firstOrNull { it.id == id } ?: list.firstOrNull()
     }
     private val courtId = court.map { it?.id }.distinctUntilChanged()
-    private val stats = courtId.flatMapLatest { id -> if (id == null) flowOf(OwnerStats(0, 0, 0, 0, 0)) else owner.observeStats(id) }
+    private val stats = courtId.flatMapLatest { id -> if (id == null) flowOf(OwnerStats(0, 0, 0, 0, 0, earnings = 0)) else owner.observeStats(id) }
     private val bookings = courtId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else owner.observeCourtBookings(id) }
     val ui: StateFlow<OwnerDashboardUi> = combine(loader.state, myCourts, court, stats, bookings) { l, all, c, s, b ->
         OwnerDashboardUi(l, all, c, s, b)
@@ -269,15 +270,16 @@ fun OwnerDashboardScreen(
                         items(ui.courts, key = { it.id }) { c -> CpChip(c.displayName(lang), c.id == court.id, { vm.select(c.id) }) }
                     }
                 }
-                // Stats 2×2
+                // Stats: total + attended, earnings (EGP, ATTENDED bookings only), then cancelled + no-show
                 val s = ui.stats
                 Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                    StatCard(stringResource(R.string.owner_stat_total), s.total, Icons.Outlined.CalendarMonth, CpColors.Primary, Modifier.weight(1f))
-                    StatCard(stringResource(R.string.owner_stat_attended), s.attended, Icons.Outlined.HowToReg, CpColors.Primary, Modifier.weight(1f))
+                    StatCard(stringResource(R.string.owner_stat_total), s.total.toString(), Icons.Outlined.CalendarMonth, CpColors.Primary, Modifier.weight(1f))
+                    StatCard(stringResource(R.string.owner_stat_attended), s.attended.toString(), Icons.Outlined.HowToReg, CpColors.Primary, Modifier.weight(1f))
                 }
+                StatCard(stringResource(R.string.owner_stat_earnings), priceLabel(s.earnings), Icons.Outlined.Payments, CpColors.Primary, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                    StatCard(stringResource(R.string.owner_stat_cancelled), s.cancelled, Icons.Outlined.EventBusy, CpColors.OnSurfaceVariant, Modifier.weight(1f))
-                    StatCard(stringResource(R.string.owner_stat_no_show), s.noShow, Icons.Outlined.PersonOff, CpColors.Error, Modifier.weight(1f))
+                    StatCard(stringResource(R.string.owner_stat_cancelled), s.cancelled.toString(), Icons.Outlined.EventBusy, CpColors.OnSurfaceVariant, Modifier.weight(1f))
+                    StatCard(stringResource(R.string.owner_stat_no_show), s.noShow.toString(), Icons.Outlined.PersonOff, CpColors.Error, Modifier.weight(1f))
                 }
 
                 // Pending objections
@@ -351,13 +353,13 @@ fun OwnerDashboardScreen(
 }
 
 @Composable
-private fun StatCard(label: String, value: Int, icon: ImageVector, tint: Color, modifier: Modifier) {
+private fun StatCard(label: String, value: String, icon: ImageVector, tint: Color, modifier: Modifier) {
     CpCard(modifier, gap = CpSpacing.sm) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
             Text(label, style = CpTheme.type.labelMd, color = CpColors.OnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        LtrText(value.toString(), CpTheme.type.monoStat, CpColors.OnSurface)
+        LtrText(value, CpTheme.type.monoStat, CpColors.OnSurface)
     }
 }
 
