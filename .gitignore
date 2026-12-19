@@ -22,3 +22,6 @@ app/build/
 # Not used by this project (no Firebase). Keep any stray copies out of git.
 app/google-services.json
 **/google-services.json
+
+# Backend reference material (read-only, never committed)
+docs/backend/
