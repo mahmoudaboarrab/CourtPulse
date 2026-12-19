@@ -4,39 +4,41 @@ import com.courtpulse.app.core.CpException
 import com.courtpulse.app.core.ErrorCode
 
 /**
- * Pure rules for an owner's courts (unit-tested). The Fake repository applies them today; a Remote one can
- * reuse them as a client-side pre-check while the backend stays the authority.
+ * Pure rules for an owner's courts (unit-tested). They only give instant feedback before a request is sent:
+ * the backend stays the authority and answers 409 / 422 when a rule is broken.
  */
 object CourtRules {
+    /** The app keeps every court at 3 to 5 photos (the backend allows up to 10). */
     const val MIN_PHOTOS = 3
     const val MAX_PHOTOS = 5
-    private const val SLOT_MS = 60 * 60 * 1000L
 
-    /** A CONFIRMED booking that has not ended yet (upcoming or running) blocks deleting its court. */
-    fun blocksDeletion(status: BookingStatus, startAt: Long, now: Long): Boolean =
-        status == BookingStatus.CONFIRMED && startAt + SLOT_MS > now
+    /** The backend refuses a price under 100 piasters. */
+    const val MIN_PRICE_EGP = 1
 
-    /** [bookings] = (status, startAt) of the court's bookings. */
+    /** True when [count] photos are enough to publish a court. */
+    fun isValidPhotoCount(count: Int): Boolean = count in MIN_PHOTOS..MAX_PHOTOS
+
+    /** New photos are appended to the current ones. Errors: PHOTOS_LIMIT above [MAX_PHOTOS]. */
+    fun checkAddPhotos(currentCount: Int, addedCount: Int) {
+        if (currentCount + addedCount > MAX_PHOTOS) throw CpException(ErrorCode.PHOTOS_LIMIT)
+    }
+
+    /** Errors: PHOTOS_LIMIT (a court can't go below [MIN_PHOTOS]). */
+    fun checkRemovePhoto(currentCount: Int) {
+        if (currentCount - 1 < MIN_PHOTOS) throw CpException(ErrorCode.PHOTOS_LIMIT)
+    }
+
+    fun isValidPrice(egp: Int): Boolean = egp >= MIN_PRICE_EGP
+
+    /** Opening hour 0..22; closing hour after it and no later than 23:00 (the server needs close_time > open_time the same day). */
+    fun isValidHours(openHour: Int, closeHour: Int): Boolean =
+        openHour in 0 until LAST_CLOSE_HOUR && closeHour in (openHour + 1)..LAST_CLOSE_HOUR
+
+    /** A booking that still holds its slot and has not ended yet (upcoming or running) blocks deleting its court. */
+    fun blocksDeletion(status: BookingStatus, endAt: Long, now: Long): Boolean =
+        status.isActive && endAt > now
+
+    /** [bookings] = (status, endAt) of the court's bookings. */
     fun canDelete(bookings: List<Pair<BookingStatus, Long>>, now: Long): Boolean =
-        bookings.none { (status, start) -> blocksDeletion(status, start, now) }
-
-    /** New photos go after the current ones (the cover = first photo stays). Errors: PHOTOS_LIMIT above 5. */
-    fun addPhotos(current: List<String>, added: List<String>): List<String> {
-        val next = (current + added.filter { it.isNotBlank() }).distinct()
-        if (next.size > MAX_PHOTOS) throw CpException(ErrorCode.PHOTOS_LIMIT)
-        return next
-    }
-
-    /** Errors: NOT_FOUND (not one of the court's photos), PHOTOS_LIMIT (would go below 3). */
-    fun removePhoto(current: List<String>, photo: String): List<String> {
-        if (photo !in current) throw CpException(ErrorCode.NOT_FOUND)
-        if (current.size - 1 < MIN_PHOTOS) throw CpException(ErrorCode.PHOTOS_LIMIT)
-        return current - photo
-    }
-
-    /** The cover is the first photo. Errors: NOT_FOUND. */
-    fun setCover(current: List<String>, photo: String): List<String> {
-        if (photo !in current) throw CpException(ErrorCode.NOT_FOUND)
-        return listOf(photo) + (current - photo)
-    }
+        bookings.none { (status, end) -> blocksDeletion(status, end, now) }
 }
