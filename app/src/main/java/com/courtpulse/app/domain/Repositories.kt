@@ -116,4 +116,5 @@ interface OwnerRepository {
 interface ReminderScheduler {
     fun schedule(booking: Booking)
     fun cancel(bookingId: Long)
+    fun cancelAll()
 }
