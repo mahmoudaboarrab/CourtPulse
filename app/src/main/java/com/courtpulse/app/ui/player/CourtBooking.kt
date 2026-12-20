@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -26,18 +24,12 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Grass
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LocalCafe
-import androidx.compose.material.icons.outlined.LocalParking
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Shower
-import androidx.compose.material.icons.outlined.WbIncandescent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,28 +53,24 @@ import androidx.navigation.toRoute
 import com.courtpulse.app.R
 import com.courtpulse.app.core.AppClock
 import com.courtpulse.app.core.AppLanguage
+import com.courtpulse.app.core.CpException
 import com.courtpulse.app.core.ErrorCode
 import com.courtpulse.app.core.TimeUtils
 import com.courtpulse.app.domain.BookingRepository
 import com.courtpulse.app.domain.Court
 import com.courtpulse.app.domain.CourtRepository
 import com.courtpulse.app.domain.Slot
-import com.courtpulse.app.domain.SlotState
 import com.courtpulse.app.ui.CourtRoute
 import com.courtpulse.app.ui.SlotPickerRoute
 import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpViewModel
 import com.courtpulse.app.ui.common.Intents
 import com.courtpulse.app.ui.common.Load
-import com.courtpulse.app.ui.common.Loader
 import com.courtpulse.app.ui.common.LocalAppLanguage
 import com.courtpulse.app.ui.common.areaLabel
 import com.courtpulse.app.ui.common.cancellationPolicyLabel
 import com.courtpulse.app.ui.common.priceLabel
-import com.courtpulse.app.ui.common.surfaceLabel
-import com.courtpulse.app.ui.common.withData
 import com.courtpulse.app.ui.common.workingHoursLabel
-import com.courtpulse.app.ui.components.AmenityTag
 import com.courtpulse.app.ui.components.BackButton
 import com.courtpulse.app.ui.components.BottomBar
 import com.courtpulse.app.ui.components.BtnSize
@@ -90,13 +78,11 @@ import com.courtpulse.app.ui.components.BtnStyle
 import com.courtpulse.app.ui.components.CourtImage
 import com.courtpulse.app.ui.components.CpButton
 import com.courtpulse.app.ui.components.CpCard
-import com.courtpulse.app.ui.components.CpIconButton
 import com.courtpulse.app.ui.components.ErrorState
 import com.courtpulse.app.ui.components.FullScreenBox
 import com.courtpulse.app.ui.components.HDivider
 import com.courtpulse.app.ui.components.LoadingState
 import com.courtpulse.app.ui.components.LtrText
-import com.courtpulse.app.ui.components.RatingPill
 import com.courtpulse.app.ui.components.ScreenHeader
 import com.courtpulse.app.ui.components.Skeleton
 import com.courtpulse.app.ui.components.stateColor
@@ -105,7 +91,7 @@ import com.courtpulse.app.ui.theme.CpShapes
 import com.courtpulse.app.ui.theme.CpSpacing
 import com.courtpulse.app.ui.theme.CpTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -113,28 +99,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
-
-// ───────────────────────────── Shared ─────────────────────────────
-
-/** Amenity chips in the HTML order (light / shower / parking / cafeteria). */
-@Composable
-fun courtAmenities(court: Court): List<Pair<ImageVector, String>> = buildList {
-    if (court.hasLight) add(Icons.Outlined.WbIncandescent to stringResource(R.string.amenity_light))
-    if (court.hasShower) add(Icons.Outlined.Shower to stringResource(R.string.amenity_shower))
-    if (court.hasParking) add(Icons.Outlined.LocalParking to stringResource(R.string.amenity_parking))
-    if (court.hasCafeteria) add(Icons.Outlined.LocalCafe to stringResource(R.string.amenity_cafeteria))
-}
 
 // ───────────────────────────── 5. Court details ─────────────────────────────
 
 data class CourtDetailsUi(
     val court: Load<Court> = Load.Loading,
+    /** Free slots of today only (GET fields/{id}/slots?date=today). */
     val todaySlots: List<Slot> = emptyList(),
-    val favorite: Boolean = false,
     val today: LocalDate = LocalDate.now(),
 )
 
@@ -146,16 +121,30 @@ class CourtDetailsViewModel @Inject constructor(
 ) : CpViewModel() {
     val courtId = savedState.toRoute<CourtRoute>().courtId
     private val today = TimeUtils.today(clock.now())
-    private val loader = Loader(viewModelScope) { courts.refresh() }
 
-    val ui: StateFlow<CourtDetailsUi> = combine(
-        loader.state, courts.observeCourt(courtId), courts.observeSlots(courtId, today), courts.observeFavoriteIds(),
-    ) { load, court, slots, favs ->
-        CourtDetailsUi(load.withData(court), slots.filter { it.state == SlotState.AVAILABLE }, courtId in favs, today)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CourtDetailsUi(today = today))
+    private val court = MutableStateFlow<Load<Court>>(Load.Loading)
+    private val todaySlots = MutableStateFlow<List<Slot>>(emptyList())
 
-    fun toggleFavorite() = action("fav") { courts.toggleFavorite(courtId) }
-    fun retry() = loader.reload()
+    val ui: StateFlow<CourtDetailsUi> = combine(court, todaySlots) { c, s -> CourtDetailsUi(c, s, today) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CourtDetailsUi(today = today))
+
+    init {
+        reload()
+    }
+
+    private fun reload() {
+        load(court) { courts.court(courtId) }
+        // Today's slots are a bonus on this page: if they fail the court still shows and the picker retries on its own.
+        viewModelScope.launch {
+            todaySlots.value = try {
+                courts.slots(courtId, today).filter { it.available }
+            } catch (_: CpException) {
+                emptyList()
+            }
+        }
+    }
+
+    fun retry() = reload()
 }
 
 @Composable
@@ -179,13 +168,13 @@ fun CourtDetailsScreen(
             }
             BackButton(onBack, Modifier.statusBarsPadding().padding(CpSpacing.page))
         }
-        Load.Failed -> FullScreenBox {
+        is Load.Failed -> FullScreenBox {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("", onBack, border = false)
-                ErrorState(vm::retry)
+                ErrorState(load.code, vm::retry)
             }
         }
-        is Load.Ready -> CourtDetailsContent(load.value, ui, onBack, vm::toggleFavorite, onBook)
+        is Load.Ready -> CourtDetailsContent(load.value, ui, onBack, onBook)
     }
 }
 
@@ -194,7 +183,6 @@ private fun CourtDetailsContent(
     court: Court,
     ui: CourtDetailsUi,
     onBack: () -> Unit,
-    onFavorite: () -> Unit,
     onBook: (Long, String?, Int?) -> Unit,
 ) {
     val lang = LocalAppLanguage.current
@@ -202,12 +190,14 @@ private fun CourtDetailsContent(
     FullScreenBox {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                // Photo gallery (pager) + controls
-                val photos = court.photos.ifEmpty { listOf("") }
-                val pager = rememberPagerState { photos.size }
+                // Photo gallery (pager): the cover photo comes first
+                val urls = court.photos.sortedByDescending { it.isCover }.map { it.url }
+                    .ifEmpty { listOfNotNull(court.coverUrl) }
+                    .ifEmpty { listOf("") }
+                val pager = rememberPagerState { urls.size }
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(CpColors.SurfaceContainerLowest)) {
                     HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-                        CourtImage(photos[page], court.displayName(lang), Modifier.fillMaxSize())
+                        CourtImage(urls[page], court.displayName(lang), Modifier.fillMaxSize())
                     }
                     Box(
                         Modifier.matchParentSize().background(
@@ -221,19 +211,16 @@ private fun CourtDetailsContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         BackButton(onBack)
-                        CpIconButton(
-                            if (ui.favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            stringResource(if (ui.favorite) R.string.cd_favorite_remove else R.string.cd_favorite_add),
-                            onFavorite, tint = CpColors.Primary,
-                        )
                     }
-                    Box(
-                        Modifier.align(Alignment.BottomEnd).padding(horizontal = CpSpacing.page, vertical = CpSpacing.md)
-                            .clip(CpShapes.full).background(CpColors.SurfaceContainer)
-                            .border(1.dp, CpColors.OutlineVariant, CpShapes.full)
-                            .padding(horizontal = CpSpacing.md, vertical = CpSpacing.xs),
-                    ) {
-                        LtrText("${pager.currentPage + 1} / ${photos.size}", CpTheme.type.monoSm, CpColors.OnSurface)
+                    if (urls.size > 1) {
+                        Box(
+                            Modifier.align(Alignment.BottomEnd).padding(horizontal = CpSpacing.page, vertical = CpSpacing.md)
+                                .clip(CpShapes.full).background(CpColors.SurfaceContainer)
+                                .border(1.dp, CpColors.OutlineVariant, CpShapes.full)
+                                .padding(horizontal = CpSpacing.md, vertical = CpSpacing.xs),
+                        ) {
+                            LtrText("${pager.currentPage + 1} / ${urls.size}", CpTheme.type.monoSm, CpColors.OnSurface)
+                        }
                     }
                 }
 
@@ -241,35 +228,52 @@ private fun CourtDetailsContent(
                     Modifier.padding(start = CpSpacing.page, end = CpSpacing.page, top = CpSpacing.lg, bottom = CpSpacing.xl),
                     verticalArrangement = Arrangement.spacedBy(CpSpacing.lg),
                 ) {
-                    // Name, area, rating, maps
+                    // Name, area, maps
                     Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
-                                Text(court.displayName(lang), style = CpTheme.type.headlineLgMobile, color = CpColors.OnSurface)
-                                Text(
-                                    areaLabel(court.area) + " • " + court.displayAddress(lang),
-                                    style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-                                )
-                            }
-                            RatingPill("${court.ratingLabel} (${court.ratingCount})", border = CpColors.OutlineVariant)
+                        Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
+                            Text(court.displayName(lang), style = CpTheme.type.headlineLgMobile, color = CpColors.OnSurface)
+                            Text(
+                                areaLabel(court.area) + " • " + court.displayAddress(lang),
+                                style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
+                            )
                         }
                         CpButton(
-                            stringResource(R.string.court_open_maps), { Intents.openMaps(context, court.lat, court.lng) },
+                            stringResource(R.string.court_open_maps),
+                            {
+                                val lat = court.lat
+                                val lng = court.lng
+                                // Short Google links carry no coordinates: search by address instead.
+                                if (lat != null && lng != null) Intents.openMaps(context, lat, lng)
+                                else Intents.openMapsSearch(context, court.address)
+                            },
                             Modifier.fillMaxWidth(), style = BtnStyle.Secondary, size = BtnSize.Sm,
                             icon = Icons.Outlined.LocationOn, iconTint = CpColors.Primary,
                         )
                     }
 
-                    // Facilities & surface
-                    Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                        Text(stringResource(R.string.court_facilities), style = CpTheme.type.titleLg, color = CpColors.OnSurface)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(CpSpacing.sm),
-                        ) {
-                            AmenityTag(Icons.Outlined.Grass, surfaceLabel(court.surface), highlighted = true)
-                            courtAmenities(court).forEach { (icon, label) -> AmenityTag(icon, label) }
-                            AmenityTag(Icons.Outlined.Schedule, workingHoursLabel(court))
+                    // Working hours + the court's phone (only when the server returns it)
+                    val hoursLabel = workingHoursLabel(court)
+                    val phone = court.phone
+                    if (hoursLabel != null || phone != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
+                            if (hoursLabel != null) InfoTag(Icons.Outlined.Schedule, hoursLabel)
+                            if (phone != null) {
+                                Row(
+                                    Modifier.fillMaxWidth().clip(CpShapes.md).background(CpColors.SurfaceContainer)
+                                        .border(1.dp, CpColors.OutlineVariant, CpShapes.md)
+                                        .clickable(role = Role.Button) { Intents.dial(context, phone) }
+                                        .padding(horizontal = CpSpacing.md, vertical = CpSpacing.sm),
+                                    horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Icons.Outlined.Call, null, tint = CpColors.Primary, modifier = Modifier.size(20.dp))
+                                    Text(
+                                        stringResource(R.string.profile_phone), Modifier.weight(1f),
+                                        style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
+                                    )
+                                    LtrText(phone, CpTheme.type.monoSm, CpColors.OnSurface)
+                                }
+                            }
                         }
                     }
 
@@ -295,7 +299,7 @@ private fun CourtDetailsContent(
                                         Box(
                                             Modifier.weight(1f).clip(CpShapes.md).background(CpColors.SurfaceContainer)
                                                 .border(1.dp, CpColors.OutlineVariant, CpShapes.md)
-                                                .clickable(role = Role.Button) { onBook(court.id, ui.today.toString(), s.slotId) }
+                                                .clickable(role = Role.Button) { onBook(court.id, ui.today.toString(), s.start.hour) }
                                                 .padding(vertical = CpSpacing.sm, horizontal = CpSpacing.xs),
                                             contentAlignment = Alignment.Center,
                                         ) { LtrText(s.label, CpTheme.type.monoSm, CpColors.OnSurface) }
@@ -306,16 +310,13 @@ private fun CourtDetailsContent(
                         }
                     }
 
-                    // Cancellation policy
+                    // Cancellation policy (the server decides; the text just explains it)
                     CpCard(gap = CpSpacing.xs) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
                             Icon(Icons.Outlined.Info, null, tint = CpColors.Primary, modifier = Modifier.size(20.dp))
                             Text(stringResource(R.string.court_policy_title), style = CpTheme.type.titleMd, color = CpColors.OnSurface)
                         }
-                        Text(
-                            cancellationPolicyLabel() + " " + stringResource(R.string.court_policy_strikes_suffix),
-                            style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-                        )
+                        Text(cancellationPolicyLabel(), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
                     }
                 }
             }
@@ -330,22 +331,39 @@ private fun CourtDetailsContent(
     }
 }
 
+/** Small read-only tag: icon + text. */
+@Composable
+private fun InfoTag(icon: ImageVector, text: String) {
+    Row(
+        Modifier.clip(CpShapes.sm).background(CpColors.SurfaceContainerHigh)
+            .border(1.dp, CpColors.OutlineVariant, CpShapes.sm)
+            .padding(horizontal = CpSpacing.md, vertical = CpSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CpSpacing.xs),
+    ) {
+        Icon(icon, null, tint = CpColors.Primary, modifier = Modifier.size(16.dp))
+        Text(text, style = CpTheme.type.labelMd, color = CpColors.OnSurface)
+    }
+}
+
 // ───────────────────────────── 6. Slot picker + confirm ─────────────────────────────
 
 data class SlotPickerUi(
+    /** Only used for the summary card; null while loading or when it failed (booking still works). */
     val court: Court? = null,
     val day: LocalDate,
-    val slots: List<Slot>? = null,
+    val slots: Load<List<Slot>> = Load.Loading,
+    /** Start hour of the chosen slot (the route's slotId). */
     val selected: Int? = null,
 ) {
-    val selectedSlot: Slot? get() = slots?.firstOrNull { it.slotId == selected && it.state == SlotState.AVAILABLE }
+    val selectedSlot: Slot?
+        get() = (slots as? Load.Ready)?.value?.firstOrNull { it.start.hour == selected && it.available }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SlotPickerViewModel @Inject constructor(
     savedState: SavedStateHandle,
-    courts: CourtRepository,
+    private val courts: CourtRepository,
     private val bookings: BookingRepository,
     clock: AppClock,
 ) : CpViewModel() {
@@ -354,25 +372,50 @@ class SlotPickerViewModel @Inject constructor(
     private val today = TimeUtils.today(clock.now())
     val days: List<LocalDate> = (0 until TimeUtils.BOOKING_DAYS_AHEAD).map { today.plusDays(it.toLong()) }
 
-    private val day = MutableStateFlow(route.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today)
+    // The server refuses past dates (422), so a preselected date outside the strip falls back to today.
+    private val day = MutableStateFlow(
+        route.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeIf { it in days } ?: today,
+    )
     private val selected = MutableStateFlow(route.slotId)
+    private val court = MutableStateFlow<Load<Court>>(Load.Loading)
+    private val slots = MutableStateFlow<Load<List<Slot>>>(Load.Loading)
+    private var slotsJob: Job? = null
 
     private val _booked = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     val booked: SharedFlow<Long> = _booked.asSharedFlow()
 
-    val ui: StateFlow<SlotPickerUi> = combine(
-        courts.observeCourt(courtId), day.flatMapLatest { d -> courts.observeSlots(courtId, d) }, day, selected,
-    ) { court, slots, d, sel ->
-        SlotPickerUi(court, d, slots.filter { it.date == d }, sel)
+    val ui: StateFlow<SlotPickerUi> = combine(court, day, slots, selected) { c, d, s, sel ->
+        SlotPickerUi((c as? Load.Ready)?.value, d, s, sel)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SlotPickerUi(day = day.value))
 
-    fun selectDay(d: LocalDate) {
-        day.value = d
-        selected.value = null
+    init {
+        loadCourt()
+        loadSlots()
     }
 
-    fun selectSlot(id: Int) {
-        selected.value = id
+    private fun loadCourt() {
+        load(court) { courts.court(courtId) }
+    }
+
+    private fun loadSlots() {
+        slotsJob?.cancel()
+        slotsJob = load(slots) { courts.slots(courtId, day.value) }
+    }
+
+    fun retry() {
+        loadCourt()
+        loadSlots()
+    }
+
+    fun selectDay(d: LocalDate) {
+        if (d == day.value) return
+        day.value = d
+        selected.value = null
+        loadSlots()
+    }
+
+    fun selectSlot(hour: Int) {
+        selected.value = hour
     }
 
     fun confirm() {
@@ -380,10 +423,14 @@ class SlotPickerViewModel @Inject constructor(
         action(
             "book",
             onError = { code ->
-                if (code == ErrorCode.SLOT_TAKEN || code == ErrorCode.SLOT_CLOSED || code == ErrorCode.SLOT_PAST) selected.value = null
+                // Somebody else got it first / it closed: refresh the grid so the user sees the real state.
+                if (code == ErrorCode.SLOT_TAKEN || code == ErrorCode.SLOT_CLOSED || code == ErrorCode.SLOT_PAST) {
+                    selected.value = null
+                    loadSlots()
+                }
             },
         ) {
-            val booking = bookings.book(courtId, s.date, s.slotId)
+            val booking = bookings.book(courtId, s.date, s.start, s.end)
             _booked.emit(booking.id)
         }
     }
@@ -423,18 +470,21 @@ fun SlotPickerScreen(onBack: () -> Unit, onBooked: (Long) -> Unit, vm: SlotPicke
                         Text(stringResource(R.string.slot_available), style = CpTheme.type.titleLg, color = CpColors.OnSurface)
                         Text(stringResource(R.string.slot_duration), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
                     }
-                    val slots = ui.slots
-                    when {
-                        slots == null -> LoadingState()
-                        slots.isEmpty() -> Text(stringResource(R.string.slot_none_day), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
-                        else -> {
-                            slots.chunked(3).forEach { row ->
+                    when (val slots = ui.slots) {
+                        Load.Loading -> LoadingState()
+                        is Load.Failed -> ErrorState(slots.code, vm::retry)
+                        is Load.Ready -> if (slots.value.isEmpty()) {
+                            Text(stringResource(R.string.slot_none_day), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
+                        } else {
+                            slots.value.chunked(3).forEach { row ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                                    row.forEach { s -> SlotCell(s, s.slotId == ui.selected, Modifier.weight(1f)) { vm.selectSlot(s.slotId) } }
+                                    row.forEach { s ->
+                                        SlotCell(s, s.start.hour == ui.selected, Modifier.weight(1f)) { vm.selectSlot(s.start.hour) }
+                                    }
                                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
-                            if (slots.none { it.state == SlotState.AVAILABLE }) {
+                            if (slots.value.none { it.available }) {
                                 Text(stringResource(R.string.slot_none_day), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
                             }
                         }
@@ -459,7 +509,10 @@ fun SlotPickerScreen(onBack: () -> Unit, onBooked: (Long) -> Unit, vm: SlotPicke
                                         style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
                                     )
                                 }
-                                Text(priceLabel(court.pricePerHour), style = CpTheme.type.headlineMd, color = CpColors.Primary)
+                                Text(
+                                    priceLabel(ui.selectedSlot?.price ?: court.pricePerHour),
+                                    style = CpTheme.type.headlineMd, color = CpColors.Primary,
+                                )
                             }
                             HDivider()
                         }
@@ -507,7 +560,7 @@ private fun DayCell(date: LocalDate, selected: Boolean, lang: AppLanguage, onCli
 
 @Composable
 private fun SlotCell(slot: Slot, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val available = slot.state == SlotState.AVAILABLE
+    val available = slot.available
     val bg = stateColor(
         when {
             selected && available -> CpColors.Primary
@@ -535,6 +588,3 @@ private fun SlotCell(slot: Slot, selected: Boolean, modifier: Modifier, onClick:
         )
     }
 }
-
-@Suppress("unused")
-private val unusedPadding = PaddingValues(0.dp)
