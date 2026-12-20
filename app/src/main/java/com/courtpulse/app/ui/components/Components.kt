@@ -73,6 +73,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.courtpulse.app.R
+import com.courtpulse.app.core.ErrorCode
+import com.courtpulse.app.ui.common.messageRes
 import com.courtpulse.app.ui.theme.CP_STATE_CHANGE_MS
 import com.courtpulse.app.ui.theme.CpColors
 import com.courtpulse.app.ui.theme.CpShapes
@@ -554,9 +556,9 @@ fun EmptyState(icon: ImageVector, title: String, body: String? = null, modifier:
 }
 
 @Composable
-fun ErrorState(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ErrorState(code: ErrorCode, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     EmptyState(
-        Icons.Outlined.CloudOff, stringResource(R.string.state_error_title), stringResource(R.string.state_error_body), modifier,
+        Icons.Outlined.CloudOff, stringResource(R.string.state_error_title), stringResource(code.messageRes()), modifier,
     ) {
         CpButton(stringResource(R.string.action_retry), onRetry, size = BtnSize.Sm)
     }
