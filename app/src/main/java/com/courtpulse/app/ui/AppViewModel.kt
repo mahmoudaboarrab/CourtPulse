@@ -5,66 +5,70 @@ import androidx.lifecycle.viewModelScope
 import com.courtpulse.app.core.AppClock
 import com.courtpulse.app.core.AppLanguage
 import com.courtpulse.app.core.AppSettings
-import com.courtpulse.app.data.fake.DatabaseSeeder
-import com.courtpulse.app.data.fake.nowTicker
+import com.courtpulse.app.core.CpException
+import com.courtpulse.app.core.ErrorCode
 import com.courtpulse.app.domain.AuthRepository
-import com.courtpulse.app.domain.NotificationRepository
 import com.courtpulse.app.domain.SettingsRepository
 import com.courtpulse.app.domain.User
 import com.courtpulse.app.notifications.InAppNotice
 import com.courtpulse.app.notifications.Notifier
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * [ready] = the saved session (if any) has been checked against the server, so the first screen is known.
+ * [bootError] = that check failed (offline / server down): the root shows a retry button instead of the app.
+ */
 data class AppState(
     val settings: AppSettings,
     val user: User?,
     val now: Long,
-    val seeded: Boolean,
-) {
-    val banned: Boolean get() = user != null && !user.isOwner && user.isBanned(now)
-}
+    val ready: Boolean,
+    val bootError: ErrorCode?,
+)
+
+private data class Boot(val ready: Boolean, val error: ErrorCode?)
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val settingsRepo: SettingsRepository,
     private val auth: AuthRepository,
-    private val notifications: NotificationRepository,
-    seeder: DatabaseSeeder,
     clock: AppClock,
     notifier: Notifier,
 ) : ViewModel() {
-    private val seeded = MutableStateFlow(false)
+    private val boot = MutableStateFlow(Boot(ready = false, error = null))
 
-    /** Local "push" also shown as an in-app banner. */
+    /** Local notification also shown as an in-app banner. */
     val notices: SharedFlow<InAppNotice> = notifier.events
 
     val state: StateFlow<AppState?> = combine(
-        settingsRepo.settings, auth.currentUser, nowTicker(clock), seeded,
-    ) { s, u, now, ready -> AppState(s, u, now, ready) }
+        settingsRepo.settings, auth.currentUser, nowTicker(clock), boot,
+    ) { s, u, now, b -> AppState(s, u, now, b.ready, b.error) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
-        // Bootstrap only: the fake DB must be seeded before the first screen reads it.
+        restoreSession()
+    }
+
+    /** App start (and the retry button): GET auth/me with the saved token. No token = straight to sign-in. */
+    fun restoreSession() {
+        boot.value = Boot(ready = false, error = null)
         viewModelScope.launch {
-            seeder.ensureSeeded()
-            // "تذكرني" off: the previous session ends when the app starts again.
-            auth.applyRememberMe()
-            seeded.value = true
-        }
-        // Deliver notifications queued for this user while another user was active on the device.
-        viewModelScope.launch {
-            settingsRepo.settings.map { it.userId }.distinctUntilChanged().collect { id ->
-                if (id != null) runCatching { notifications.flushQueued(id) }
+            boot.value = try {
+                auth.restoreSession()
+                Boot(ready = true, error = null)
+            } catch (e: CpException) {
+                Boot(ready = false, error = e.code)
             }
         }
     }
@@ -84,5 +88,13 @@ class AppViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch { auth.logout() }
+    }
+}
+
+/** Emits the current time now and every 30 s (booking cards and "starts soon" labels follow it). */
+private fun nowTicker(clock: AppClock): Flow<Long> = flow {
+    while (true) {
+        emit(clock.now())
+        delay(30_000)
     }
 }
