@@ -17,8 +17,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.courtpulse.app.R
 import com.courtpulse.app.core.AppLanguage
+import com.courtpulse.app.core.SettingsStore
 import com.courtpulse.app.core.withLanguage
-import com.courtpulse.app.domain.NotificationRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,7 +31,10 @@ import javax.inject.Singleton
 
 data class InAppNotice(val title: String, val body: String)
 
-/** Local "push": system notification + in-app banner (so it is visible even if permission is denied). */
+/**
+ * Local notification: system notification + in-app banner (so it is still visible when the permission is denied).
+ * These are not server pushes: the backend has no notification route and the app uses no Firebase.
+ */
 @Singleton
 class Notifier @Inject constructor(@ApplicationContext private val context: Context) {
     private val ids = AtomicInteger((System.currentTimeMillis() % 100_000).toInt())
@@ -42,15 +45,9 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val res = context.withLanguage(language)
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        listOf(
-            CH_BOOKINGS to R.string.channel_bookings,
-            CH_REMINDERS to R.string.channel_reminders,
-            CH_NO_SHOW to R.string.channel_no_show,
-            CH_OWNER to R.string.channel_owner,
-            CH_AUTH to R.string.channel_auth,
-        ).forEach { (id, name) ->
-            nm.createNotificationChannel(NotificationChannel(id, res.getString(name), NotificationManager.IMPORTANCE_HIGH))
-        }
+        nm.createNotificationChannel(
+            NotificationChannel(CH_REMINDERS, res.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH),
+        )
     }
 
     fun canPost(): Boolean = Build.VERSION.SDK_INT < 33 ||
@@ -78,23 +75,34 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
     }
 
     companion object {
-        const val CH_BOOKINGS = "bookings"
         const val CH_REMINDERS = "bookings_reminders"
-        const val CH_NO_SHOW = "no_show"
-        const val CH_OWNER = "owner"
-        const val CH_AUTH = "auth"
     }
 }
 
-/** Fires due 1-hour reminders. Scheduled per booking + every 15 min as a safety net. */
+/** Shows the "your match is in 1 hour" notice. Scheduled per booking by [WorkManagerReminderScheduler]. */
 @HiltWorker
 class ReminderWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val notifications: NotificationRepository,
+    private val notifier: Notifier,
+    private val settings: SettingsStore,
 ) : CoroutineWorker(context, params) {
+
     override suspend fun doWork(): Result {
-        notifications.fireDueReminders()
+        val court = inputData.getString(KEY_COURT) ?: return Result.failure()
+        val range = inputData.getString(KEY_RANGE) ?: return Result.failure()
+        // The text follows the language chosen in the app, not the phone's.
+        val res = applicationContext.withLanguage(settings.current().language)
+        notifier.show(
+            title = res.getString(R.string.notif_reminder_title),
+            body = res.getString(R.string.notif_reminder_body, court, range),
+            channel = Notifier.CH_REMINDERS,
+        )
         return Result.success()
+    }
+
+    companion object {
+        const val KEY_COURT = "court"
+        const val KEY_RANGE = "range"
     }
 }
