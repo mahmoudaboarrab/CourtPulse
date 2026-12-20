@@ -47,11 +47,12 @@ import com.courtpulse.app.core.TimeUtils
 import com.courtpulse.app.domain.Area
 import com.courtpulse.app.domain.Booking
 import com.courtpulse.app.domain.Court
-import com.courtpulse.app.domain.Surface
+import com.courtpulse.app.domain.hourText
 import com.courtpulse.app.ui.theme.CpColors
 import com.courtpulse.app.ui.theme.CpShapes
 import com.courtpulse.app.ui.theme.CpSpacing
 import com.courtpulse.app.ui.theme.CpTheme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -66,7 +67,7 @@ import java.util.Locale
 val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.AR }
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("SnackbarHostState not provided") }
 
-/** App clock "now" (respects the Dev Tools offset), refreshed every 30 s. */
+/** The current time (epoch ms), refreshed every 30 s by AppViewModel. */
 val LocalNow = compositionLocalOf { System.currentTimeMillis() }
 
 // ───────────────────────────── One-shot UI events ─────────────────────────────
@@ -76,47 +77,42 @@ sealed interface UiMessage {
     data class Error(val code: ErrorCode) : UiMessage
 }
 
-/** Screen data that comes from a (fake) network call. */
+/** Screen data that comes from the backend. [Failed] keeps the reason so the retry card can say what went wrong. */
 sealed interface Load<out T> {
     data object Loading : Load<Nothing>
-    data object Failed : Load<Nothing>
+    data class Failed(val code: ErrorCode) : Load<Nothing>
     data class Ready<T>(val value: T) : Load<T>
 }
 
 @StringRes
 fun ErrorCode.messageRes(): Int = when (this) {
     ErrorCode.NETWORK -> R.string.err_network
+    ErrorCode.SERVER_ERROR -> R.string.err_server
+    ErrorCode.UNEXPECTED_RESPONSE -> R.string.err_unexpected
+    ErrorCode.UNKNOWN -> R.string.err_unknown
+    ErrorCode.UNAUTHORIZED -> R.string.err_unauthorized
+    ErrorCode.NOT_SIGNED_IN -> R.string.err_not_signed_in
+    ErrorCode.ACCOUNT_DISABLED -> R.string.err_account_disabled
+    ErrorCode.FORBIDDEN -> R.string.err_forbidden
+    ErrorCode.NOT_FOUND -> R.string.err_not_found
+    ErrorCode.VALIDATION -> R.string.err_validation
+    ErrorCode.TOO_MANY_REQUESTS -> R.string.err_too_many_requests
+    ErrorCode.INVALID_STATE -> R.string.err_invalid_state
     ErrorCode.SLOT_TAKEN -> R.string.err_slot_taken
     ErrorCode.SLOT_CLOSED -> R.string.err_slot_closed
     ErrorCode.SLOT_PAST -> R.string.err_slot_past
-    ErrorCode.BANNED -> R.string.err_banned
-    ErrorCode.NO_SHOW_TOO_EARLY -> R.string.err_no_show_too_early
-    ErrorCode.BOOKED_SLOT_LOCKED -> R.string.err_booked_slot_locked
-    ErrorCode.PAST_SLOT_LOCKED -> R.string.err_past_slot_locked
-    ErrorCode.ALREADY_RATED -> R.string.err_already_rated
-    ErrorCode.NOT_ATTENDED -> R.string.err_not_attended
-    ErrorCode.IM_HERE_TOO_EARLY -> R.string.err_im_here_too_early
-    ErrorCode.INVALID_STATE -> R.string.err_invalid_state
-    ErrorCode.VALIDATION -> R.string.err_validation
-    ErrorCode.NOT_FOUND -> R.string.err_not_found
-    ErrorCode.NOT_SIGNED_IN -> R.string.err_not_signed_in
-    ErrorCode.OWNER_ACCOUNT -> R.string.err_owner_account
-    ErrorCode.INVALID_PHONE -> R.string.err_invalid_phone
-    ErrorCode.PHONE_MISSING_FOR_VENUE -> R.string.err_phone_required
-    ErrorCode.BANNED_CANNOT_ADD_COURT -> R.string.err_banned_add_court
-    ErrorCode.CONFIRM_CANCEL_PLAYER_BOOKINGS -> R.string.err_confirm_cancel_bookings
-    ErrorCode.PHOTOS_LIMIT -> R.string.apply_err_photos
+    ErrorCode.TOO_MANY_PENDING -> R.string.err_too_many_pending
+    ErrorCode.BOOKING_CANNOT_BE_CANCELLED -> R.string.err_cancel_not_allowed
+    ErrorCode.BOOKING_ALREADY_STARTED -> R.string.err_booking_started
     ErrorCode.COURT_HAS_UPCOMING_BOOKINGS -> R.string.err_court_has_bookings
-    ErrorCode.INVALID_EMAIL_FORMAT -> R.string.err_invalid_email
-    ErrorCode.EMAIL_ALREADY_EXISTS -> R.string.err_email_exists
+    ErrorCode.PHOTOS_LIMIT -> R.string.apply_err_photos
+    ErrorCode.PHOTO_TOO_LARGE -> R.string.err_photo_too_large
+    ErrorCode.INVALID_MAPS_LINK -> R.string.err_invalid_maps_link
+    ErrorCode.INVALID_PHONE -> R.string.err_invalid_phone
+    ErrorCode.PHONE_ALREADY_EXISTS -> R.string.err_phone_exists
     ErrorCode.WEAK_PASSWORD -> R.string.err_weak_password
     ErrorCode.PASSWORDS_DONT_MATCH -> R.string.err_passwords_mismatch
     ErrorCode.INVALID_CREDENTIALS -> R.string.err_invalid_credentials
-    ErrorCode.EMAIL_NOT_VERIFIED -> R.string.err_email_not_verified
-    ErrorCode.INVALID_OTP -> R.string.err_invalid_otp
-    ErrorCode.OTP_EXPIRED -> R.string.err_otp_expired
-    ErrorCode.TOO_MANY_OTP_ATTEMPTS -> R.string.err_too_many_otp
-    ErrorCode.RESEND_TOO_SOON -> R.string.err_resend_cooldown
     ErrorCode.NAME_REQUIRED -> R.string.err_name_required
 }
 
@@ -154,6 +150,17 @@ abstract class CpViewModel : ViewModel() {
             }
         }
     }
+
+    /** Loads screen data: Loading → Ready(value) or Failed(code). Call again for the retry button. */
+    protected fun <T> load(into: MutableStateFlow<Load<T>>, block: suspend () -> T): Job =
+        viewModelScope.launch {
+            into.value = Load.Loading
+            into.value = try {
+                Load.Ready(block())
+            } catch (e: CpException) {
+                Load.Failed(e.code)
+            }
+        }
 }
 
 @Composable
@@ -179,43 +186,20 @@ fun CollectMessages(vm: CpViewModel) {
 @Composable
 fun priceLabel(price: Int): String = stringResource(R.string.price_egp, price)
 
-@Composable
-fun areaLabel(area: Area): String = stringResource(
-    when (area) {
-        Area.NEW_CAIRO -> R.string.area_new_cairo
-        Area.NASR_CITY -> R.string.area_nasr_city
-        Area.MAADI -> R.string.area_maadi
-        Area.ZAMALEK -> R.string.area_zamalek
-        Area.GIZA -> R.string.area_giza
-        Area.OCTOBER -> R.string.area_october
-        Area.ALEXANDRIA -> R.string.area_alexandria
-        Area.TANTA -> R.string.area_tanta
-    },
-)
+/** The area name comes from the server (Arabic). */
+fun areaLabel(area: Area): String = area.name
 
-@StringRes
-fun Surface.labelRes(): Int = when (this) {
-    Surface.ARTIFICIAL -> R.string.surface_artificial
-    Surface.NATURAL -> R.string.surface_natural
-    Surface.TARTAN -> R.string.surface_tartan
-}
+/** "المعادي" (the backend has no court format). */
+fun courtSubtitle(court: Court): String = areaLabel(court.area)
+
+/** "16:00 – 23:00", null when the court was loaded without its working hours. */
+fun Court.hoursRange(): String? = hours?.let { hourText(it.openHour) + " – " + hourText(it.closeHour) }
 
 @Composable
-fun surfaceLabel(surface: Surface): String = stringResource(surface.labelRes())
+fun workingHoursLabel(court: Court): String? =
+    court.hoursRange()?.let { stringResource(R.string.working_hours_daily, it) }
 
-/** "المعادي • 5 ضد 5" */
-@Composable
-fun courtSubtitle(court: Court): String =
-    areaLabel(court.area) + " • " + stringResource(R.string.format_vs, court.format)
-
-/** "16:00 – 02:00" */
-fun Court.hoursRange(): String = TimeUtils.hourLabel(openHour) + " – " + TimeUtils.hourLabel(closeHour)
-
-@Composable
-fun workingHoursLabel(court: Court): String =
-    court.workingHoursText ?: stringResource(R.string.working_hours_daily, court.hoursRange())
-
-/** Same app-wide cancellation policy for every court (owners can no longer customise it). */
+/** Same cancellation policy for every court: free until the match starts (server rule). */
 @Composable
 fun cancellationPolicyLabel(): String = stringResource(R.string.policy_cancel_body_court)
 
@@ -231,13 +215,11 @@ fun bookingShareText(b: Booking): String {
     val lang = LocalAppLanguage.current
     return stringResource(
         R.string.share_booking_text,
-        b.code,
-        b.court.displayName(lang),
+        b.court.name,
         TimeUtils.fullDay(b.date, lang),
         b.timeRange,
-        b.court.displayAddress(lang),
+        b.court.address.orEmpty(),
         stringResource(R.string.price_egp, b.price),
-        mapsUrl(b.court.lat, b.court.lng),
     )
 }
 
@@ -245,6 +227,9 @@ fun bookingShareText(b: Booking): String {
 
 fun mapsUrl(lat: Double, lng: Double): String =
     String.format(Locale.US, "https://maps.google.com/?q=%.6f,%.6f", lat, lng)
+
+/** A booking only carries the court address, not its coordinates, so the map opens a search for that address. */
+fun mapsSearchUrl(query: String): String = "https://www.google.com/maps/search/?api=1&query=" + Uri.encode(query)
 
 object Intents {
     private fun Context.launch(intent: Intent): Boolean = try {
@@ -257,11 +242,18 @@ object Intents {
     fun openMaps(context: Context, lat: Double, lng: Double) =
         context.launch(Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl(lat, lng))))
 
+    fun openMapsSearch(context: Context, query: String) =
+        context.launch(Intent(Intent.ACTION_VIEW, Uri.parse(mapsSearchUrl(query))))
+
     fun shareWhatsApp(context: Context, text: String): Boolean {
         val uri = Uri.parse("https://wa.me/?text=" + Uri.encode(text))
         return context.launch(Intent(Intent.ACTION_VIEW, uri)) ||
             context.launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
     }
+
+    /** Opens the dialer with [phone] typed in (the user still has to press call). */
+    fun dial(context: Context, phone: String) =
+        context.launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
 
     fun copy(context: Context, label: String, text: String) {
         val cm = context.getSystemService(ClipboardManager::class.java) ?: return
