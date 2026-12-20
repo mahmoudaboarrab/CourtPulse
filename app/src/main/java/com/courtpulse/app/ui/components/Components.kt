@@ -36,10 +36,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -348,46 +346,10 @@ fun CpBadge(
     }
 }
 
-/** 6-digit code pill, always LTR, mono. */
-@Composable
-fun CodePill(code: String, modifier: Modifier = Modifier, hash: Boolean = false, color: Color = CpColors.Primary, shape: Shape = CpShapes.full, border: Color = CpColors.Primary.copy(alpha = 0.4f)) {
-    CpBadge(
-        (if (hash) "#" else "") + code, modifier, container = CpColors.SurfaceContainerHigh, content = color,
-        border = border, style = CpTheme.type.monoSm, shape = shape, ltr = true,
-    )
-}
-
 @Composable
 fun LtrText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Text(text, style = style, color = color, modifier = modifier, maxLines = 1)
-    }
-}
-
-@Composable
-fun AmenityTag(icon: ImageVector, text: String, highlighted: Boolean = false) {
-    Row(
-        Modifier.clip(CpShapes.sm).background(CpColors.SurfaceContainerHigh)
-            .border(1.dp, if (highlighted) CpColors.Primary.copy(alpha = 0.4f) else CpColors.OutlineVariant, CpShapes.sm)
-            .padding(horizontal = CpSpacing.md, vertical = CpSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CpSpacing.xs),
-    ) {
-        Icon(icon, null, tint = CpColors.Primary, modifier = Modifier.size(16.dp))
-        Text(text, style = CpTheme.type.labelMd, color = if (highlighted) CpColors.Primary else CpColors.OnSurface)
-    }
-}
-
-@Composable
-fun RatingPill(label: String, modifier: Modifier = Modifier, border: Color? = null) {
-    Row(
-        modifier.clip(CpShapes.full).background(CpColors.SurfaceContainer).cpBorder(border, CpShapes.full)
-            .padding(horizontal = CpSpacing.sm, vertical = CpSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CpSpacing.xs),
-    ) {
-        Icon(Icons.Filled.Star, null, tint = CpColors.Primary, modifier = Modifier.size(14.dp))
-        LtrText(label, CpTheme.type.labelMd.copy(fontFamily = CpTheme.type.monoSm.fontFamily), CpColors.OnSurface)
     }
 }
 
@@ -502,67 +464,6 @@ fun SearchField(
             }
         },
     )
-}
-
-/** 6 OTP boxes (always LTR). Filled boxes get the primary border, as in the HTML. */
-@Composable
-fun OtpInput(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, isError: Boolean = false) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BasicTextField(
-            value = value,
-            onValueChange = { v -> onValueChange(v.filter(Char::isDigit).take(6)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
-            cursorBrush = SolidColor(Color.Transparent),
-            textStyle = TextStyle(color = Color.Transparent),
-            modifier = modifier.fillMaxWidth(),
-            decorationBox = { inner ->
-                Box {
-                    Box(Modifier.size(1.dp).alpha(0f)) { inner() }
-                    Row(horizontalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                        repeat(6) { i ->
-                            val ch = value.getOrNull(i)
-                            val active = i == value.length
-                            val border = when {
-                                isError -> CpColors.Error
-                                ch != null || active -> CpColors.Primary
-                                else -> CpColors.Outline
-                            }
-                            Box(
-                                Modifier.weight(1f).height(48.dp).clip(CpShapes.md).background(CpColors.SurfaceContainerHigh)
-                                    .border(1.dp, stateColor(border), CpShapes.md),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    ch?.toString() ?: "•", style = CpTheme.type.monoLg,
-                                    color = if (ch != null) CpColors.OnSurface else CpColors.OnSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-        )
-    }
-}
-
-@Composable
-fun StarRating(stars: Int, onChange: ((Int) -> Unit)?, modifier: Modifier = Modifier, size: Dp = 40.dp, gap: Dp = CpSpacing.md) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-            (1..5).forEach { i ->
-                val on = i <= stars
-                Icon(
-                    if (on) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                    stringResource(R.string.cd_star, i),
-                    tint = stateColor(if (on) CpColors.Primary else CpColors.OnSurfaceVariant),
-                    modifier = Modifier.size(size).then(
-                        if (onChange != null) Modifier.clip(CircleShape).clickable(role = Role.Button) { onChange(i) } else Modifier,
-                    ),
-                )
-            }
-        }
-    }
 }
 
 @Composable
