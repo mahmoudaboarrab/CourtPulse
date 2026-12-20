@@ -4,6 +4,7 @@ import com.courtpulse.app.core.CpException
 import com.courtpulse.app.core.ErrorCode
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.AuthRules
+import com.courtpulse.app.domain.ReminderScheduler
 import com.courtpulse.app.domain.SignUpForm
 import com.courtpulse.app.domain.User
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,7 @@ class RemoteAuthRepository @Inject constructor(
     private val api: ApiService,
     private val tokens: TokenStore,
     private val errors: ApiErrors,
+    private val reminders: ReminderScheduler,
 ) : AuthRepository {
 
     private val _user = MutableStateFlow<User?>(null)
@@ -35,7 +37,12 @@ class RemoteAuthRepository @Inject constructor(
 
     init {
         // The server rejected the token (revoked / expired): the app falls back to the sign-in screen.
-        scope.launch { tokens.sessionExpired.collect { _user.value = null } }
+        scope.launch {
+            tokens.sessionExpired.collect {
+                reminders.cancelAll()
+                _user.value = null
+            }
+        }
     }
 
     override suspend fun restoreSession(): User? {
@@ -52,6 +59,7 @@ class RemoteAuthRepository @Inject constructor(
                 // The token is no longer valid, or belongs to an account the app can't serve (admin): start clean.
                 ErrorCode.UNAUTHORIZED, ErrorCode.FORBIDDEN, ErrorCode.ACCOUNT_DISABLED -> {
                     tokens.clear()
+                    reminders.cancelAll()
                     _user.value = null
                     null
                 }
@@ -100,6 +108,7 @@ class RemoteAuthRepository @Inject constructor(
             errors.call { api.logout() }
         } catch (_: CpException) {
         }
+        reminders.cancelAll()
         tokens.clear()
         _user.value = null
     }
