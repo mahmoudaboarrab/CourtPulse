@@ -1,15 +1,9 @@
 package com.courtpulse.app.ui.auth
 
-import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +11,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,13 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.LockReset
-import androidx.compose.material.icons.outlined.MarkEmailRead
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SportsSoccer
@@ -46,11 +35,8 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,7 +46,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -73,52 +58,36 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
-import coil.compose.AsyncImage
 import com.courtpulse.app.R
-import com.courtpulse.app.core.ErrorCode
-import com.courtpulse.app.data.auth.OtpManager
 import com.courtpulse.app.domain.AuthRepository
 import com.courtpulse.app.domain.AuthRules
-import com.courtpulse.app.domain.OtpPurpose
 import com.courtpulse.app.domain.PasswordRule
 import com.courtpulse.app.domain.SignUpForm
+import com.courtpulse.app.domain.UserRole
 import com.courtpulse.app.ui.common.CollectMessages
-import com.courtpulse.app.ui.common.CpDialog
 import com.courtpulse.app.ui.common.CpViewModel
 import com.courtpulse.app.ui.components.BackButton
 import com.courtpulse.app.ui.components.BtnSize
-import com.courtpulse.app.ui.components.BtnStyle
 import com.courtpulse.app.ui.components.CpButton
 import com.courtpulse.app.ui.components.CpCard
 import com.courtpulse.app.ui.components.CpTextField
 import com.courtpulse.app.ui.components.FullScreenBox
 import com.courtpulse.app.ui.components.HDivider
 import com.courtpulse.app.ui.components.IconTile
-import com.courtpulse.app.ui.components.LtrText
-import com.courtpulse.app.ui.components.OtpInput
 import com.courtpulse.app.ui.theme.CpColors
 import com.courtpulse.app.ui.theme.CpShapes
 import com.courtpulse.app.ui.theme.CpSpacing
 import com.courtpulse.app.ui.theme.CpTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 // ───────────────────────────── Shared bits ─────────────────────────────
 
-/** "عربي / EN" pill (Splash header, Banned screen). */
+/** "عربي / EN" pill (Splash header). */
 @Composable
 fun LanguagePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -188,21 +157,22 @@ private fun TextLink(text: String, onClick: () -> Unit, enabled: Boolean = true)
     )
 }
 
-private const val EMAIL_MAX = 120
+private const val PHONE_MAX = 14
 private const val SECRET_MAX = 64
 
+/** Egyptian mobile number (010 / 011 / 012 / 015). The account is identified by this number. */
 @Composable
-private fun EmailField(
+private fun PhoneField(
     value: String,
     onChange: (String) -> Unit,
     showError: Boolean,
     imeAction: ImeAction = ImeAction.Next,
 ) {
     CpTextField(
-        value, { onChange(it.trim().take(EMAIL_MAX)) }, Modifier.fillMaxWidth(),
-        label = stringResource(R.string.login_email_label), placeholder = "name@example.com", ltr = true, mono = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = imeAction),
-        isError = showError, supportingText = if (showError) stringResource(R.string.err_invalid_email) else null,
+        value, { onChange(it.filter { c -> c.isDigit() || c == '+' }.take(PHONE_MAX)) }, Modifier.fillMaxWidth(),
+        label = stringResource(R.string.login_phone_label), placeholder = "01012345678", ltr = true, mono = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = imeAction),
+        isError = showError, supportingText = if (showError) stringResource(R.string.err_invalid_phone) else null,
     )
 }
 
@@ -237,7 +207,7 @@ private fun SecretField(
     )
 }
 
-/** Live checklist of the password rules (instant validation on sign-up / reset). */
+/** Live checklist of the password rules (the backend only asks for the minimum length). */
 @Composable
 private fun PasswordChecklist(typed: String) {
     val missing = AuthRules.missingPasswordRules(typed)
@@ -252,9 +222,6 @@ private fun PasswordChecklist(typed: String) {
                 Text(
                     when (rule) {
                         PasswordRule.MIN_LENGTH -> stringResource(R.string.rule_min_length, AuthRules.MIN_PASSWORD_LENGTH)
-                        PasswordRule.UPPERCASE -> stringResource(R.string.rule_upper)
-                        PasswordRule.LOWERCASE -> stringResource(R.string.rule_lower)
-                        PasswordRule.DIGIT -> stringResource(R.string.rule_digit)
                     },
                     style = CpTheme.type.bodySm, color = if (ok) CpColors.OnSurface else CpColors.OnSurfaceVariant,
                 )
@@ -277,69 +244,25 @@ private fun CheckRow(checked: Boolean, onToggle: () -> Unit, text: String, modif
     }
 }
 
-/** "Resend" link with the 60 s countdown. [resendAt] is wall-clock millis. */
+/** One of the two account types at sign-up (player / court owner). */
 @Composable
-private fun ResendLink(resendAt: Long, enabled: Boolean, onResend: () -> Unit) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(resendAt) {
-        while (System.currentTimeMillis() < resendAt) {
-            now = System.currentTimeMillis()
-            delay(250)
-        }
-        now = System.currentTimeMillis()
-    }
-    val remaining = ((resendAt - now).coerceAtLeast(0) + 999) / 1000
-    TextLink(
-        if (remaining > 0) {
-            stringResource(R.string.login_resend_in, "${remaining / 60}:" + (remaining % 60).toString().padStart(2, '0'))
-        } else {
-            stringResource(R.string.login_resend)
-        },
-        onResend, enabled = enabled && remaining == 0L,
-    )
-}
-
-/** 6 code boxes + resend timer + validity note (+ the live code on debug builds of the fake backend). */
-@Composable
-private fun OtpCard(
-    code: String,
-    onCode: (String) -> Unit,
-    codeError: Boolean,
-    resendAt: Long,
-    resendEnabled: Boolean,
-    onResend: () -> Unit,
-    debugCode: String?,
-) {
-    CpCard(gap = CpSpacing.md) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.login_otp_label), style = CpTheme.type.labelMd, color = CpColors.OnSurface,
-                modifier = Modifier.weight(1f),
-            )
-            ResendLink(resendAt, resendEnabled, onResend)
-        }
-        OtpInput(code, onCode, isError = codeError)
-        Text(
-            stringResource(R.string.verify_validity, (OtpManager.TTL_MS / 60_000L).toInt()),
-            style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-        )
-        if (debugCode != null) {
-            Text(stringResource(R.string.login_debug_otp_hint, debugCode), style = CpTheme.type.bodySm, color = CpColors.Warning)
-        }
+private fun RoleOption(selected: Boolean, title: String, body: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(CpShapes.lg)
+            .background(if (selected) CpColors.Primary.copy(alpha = 0.12f) else CpColors.SurfaceContainerHigh)
+            .border(1.dp, if (selected) CpColors.Primary else CpColors.OutlineVariant, CpShapes.lg)
+            .clickable(role = Role.RadioButton, onClick = onClick).padding(CpSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(CpSpacing.xs),
+    ) {
+        Text(title, style = CpTheme.type.titleMd, color = if (selected) CpColors.Primary else CpColors.OnSurface)
+        Text(body, style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
     }
 }
-
-private val OTP_ERRORS = setOf(ErrorCode.INVALID_OTP, ErrorCode.OTP_EXPIRED, ErrorCode.TOO_MANY_OTP_ATTEMPTS)
 
 // ───────────────────────────── 1. Splash + Welcome ─────────────────────────────
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SplashScreen(onStart: () -> Unit, onToggleLanguage: () -> Unit, onDevTools: () -> Unit) {
+fun SplashScreen(onStart: () -> Unit, onToggleLanguage: () -> Unit) {
     FullScreenBox {
         Image(
             painterResource(R.drawable.court_1_1), stringResource(R.string.splash_image_cd),
@@ -375,11 +298,9 @@ fun SplashScreen(onStart: () -> Unit, onToggleLanguage: () -> Unit, onDevTools: 
                 verticalArrangement = Arrangement.spacedBy(CpSpacing.lg, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Long-press the logo → hidden Dev Tools.
                 Box(
                     Modifier.size(80.dp).clip(CpShapes.xl).background(CpColors.SurfaceContainer)
-                        .border(1.dp, CpColors.Primary.copy(alpha = 0.4f), CpShapes.xl)
-                        .combinedClickable(onClick = {}, onLongClick = onDevTools),
+                        .border(1.dp, CpColors.Primary.copy(alpha = 0.4f), CpShapes.xl),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Outlined.SportsSoccer, null, tint = CpColors.Primary, modifier = Modifier.size(44.dp))
@@ -458,17 +379,17 @@ private fun TermRule(
     }
 }
 
-// ───────────────────────────── 3. Login (e-mail + password) ─────────────────────────────
+// ───────────────────────────── 3. Login (mobile number + password) ─────────────────────────────
 
 data class LoginUi(
-    val email: String = "",
+    val phone: String = "",
     val typed: String = "",
     val rememberMe: Boolean = true,
     /** Set by the first submit: from then on every field shows its error. */
     val submitted: Boolean = false,
 ) {
-    val emailValid: Boolean get() = AuthRules.isValidEmail(email)
-    val emailError: Boolean get() = (submitted || '@' in email) && !emailValid
+    val phoneValid: Boolean get() = AuthRules.isValidPhone(phone)
+    val phoneError: Boolean get() = (submitted || phone.length >= 11) && !phoneValid
     val pwdError: Boolean get() = submitted && typed.isEmpty()
 }
 
@@ -477,29 +398,17 @@ class LoginViewModel @Inject constructor(private val auth: AuthRepository) : CpV
     private val _ui = MutableStateFlow(LoginUi())
     val ui: StateFlow<LoginUi> = _ui.asStateFlow()
 
-    private val _verify = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    /** Correct password but the e-mail was never confirmed: open the code screen. */
-    val verify: SharedFlow<String> = _verify.asSharedFlow()
-
-    fun setEmail(v: String) = _ui.update { it.copy(email = v) }
+    fun setPhone(v: String) = _ui.update { it.copy(phone = v) }
     fun setPwd(v: String) = _ui.update { it.copy(typed = v) }
     fun toggleRememberMe() = _ui.update { it.copy(rememberMe = !it.rememberMe) }
 
     fun signIn() {
         _ui.update { it.copy(submitted = true) }
         val s = _ui.value
-        if (!s.emailValid || s.typed.isEmpty()) return
-        action("signin", onError = { code -> if (code == ErrorCode.EMAIL_NOT_VERIFIED) openVerification(s.email) }) {
+        if (!s.phoneValid || s.typed.isEmpty()) return
+        action("signin") {
             // The session switches AppRoot to the app by itself.
-            auth.signIn(s.email, s.typed, s.rememberMe)
-        }
-    }
-
-    private fun openVerification(email: String) {
-        viewModelScope.launch {
-            // Reuses the saved code while it is still valid (it survives closing the app), else sends a new one.
-            runCatching { auth.continueVerification(email) }
-            _verify.emit(AuthRules.normalizeEmail(email))
+            auth.signIn(s.phone, s.typed, s.rememberMe)
         }
     }
 }
@@ -508,31 +417,21 @@ class LoginViewModel @Inject constructor(private val auth: AuthRepository) : CpV
 fun LoginScreen(
     onBack: () -> Unit,
     onSignUp: () -> Unit,
-    onForgot: (String) -> Unit,
-    onVerify: (String) -> Unit,
     vm: LoginViewModel = hiltViewModel(),
 ) {
     CollectMessages(vm)
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.verify.collect { onVerify(it) } }
 
     AuthPage(stringResource(R.string.login_title), stringResource(R.string.login_subtitle), onBack) {
         CpCard(gap = CpSpacing.md) {
-            EmailField(ui.email, vm::setEmail, ui.emailError)
+            PhoneField(ui.phone, vm::setPhone, ui.phoneError)
             SecretField(
                 ui.typed, vm::setPwd, stringResource(R.string.auth_pwd_label), isError = ui.pwdError,
                 supportingText = if (ui.pwdError) stringResource(R.string.err_pwd_required) else null,
                 imeAction = ImeAction.Done,
             )
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CheckRow(ui.rememberMe, vm::toggleRememberMe, stringResource(R.string.login_remember))
-                TextLink(stringResource(R.string.login_forgot), { onForgot(ui.email) })
-            }
+            CheckRow(ui.rememberMe, vm::toggleRememberMe, stringResource(R.string.login_remember))
             CpButton(
                 stringResource(R.string.login_submit), vm::signIn, Modifier.fillMaxWidth(),
                 size = BtnSize.Lg, loading = busy == "signin",
@@ -549,37 +448,36 @@ fun LoginScreen(
     }
 }
 
-// ───────────────────────────── 4. Sign up (no mobile number) ─────────────────────────────
+// ───────────────────────────── 4. Sign up (name, mobile, password, account type) ─────────────────────────────
 
 data class SignUpUi(
     val name: String = "",
-    val email: String = "",
+    val phone: String = "",
     val typed: String = "",
     val confirm: String = "",
+    val role: UserRole = UserRole.PLAYER,
     val agreed: Boolean = false,
     val submitted: Boolean = false,
 ) {
-    val emailValid: Boolean get() = AuthRules.isValidEmail(email)
+    val phoneValid: Boolean get() = AuthRules.isValidPhone(phone)
     val nameError: Boolean get() = submitted && name.isBlank()
-    val emailError: Boolean get() = (submitted || '@' in email) && !emailValid
+    val phoneError: Boolean get() = (submitted || phone.length >= 11) && !phoneValid
     val pwdError: Boolean get() = submitted && !AuthRules.isStrongPassword(typed)
     val confirmError: Boolean get() = (submitted || confirm.isNotEmpty()) && confirm != typed
     val termsError: Boolean get() = submitted && !agreed
-    val valid: Boolean get() = name.isNotBlank() && emailValid && AuthRules.isStrongPassword(typed) && confirm == typed && agreed
+    val valid: Boolean get() = name.isNotBlank() && phoneValid && AuthRules.isStrongPassword(typed) && confirm == typed && agreed
 }
 
 @HiltViewModel
 class SignUpViewModel @Inject constructor(private val auth: AuthRepository) : CpViewModel() {
     private val _ui = MutableStateFlow(SignUpUi())
     val ui: StateFlow<SignUpUi> = _ui.asStateFlow()
-    private val _codeSent = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    /** E-mail the verification code was sent to. */
-    val codeSent: SharedFlow<String> = _codeSent.asSharedFlow()
 
     fun setName(v: String) = _ui.update { it.copy(name = v.take(AuthRules.MAX_NAME_LENGTH)) }
-    fun setEmail(v: String) = _ui.update { it.copy(email = v) }
+    fun setPhone(v: String) = _ui.update { it.copy(phone = v) }
     fun setPwd(v: String) = _ui.update { it.copy(typed = v) }
     fun setConfirm(v: String) = _ui.update { it.copy(confirm = v) }
+    fun setRole(v: UserRole) = _ui.update { it.copy(role = v) }
     fun toggleAgreed() = _ui.update { it.copy(agreed = !it.agreed) }
 
     fun submit() {
@@ -587,7 +485,8 @@ class SignUpViewModel @Inject constructor(private val auth: AuthRepository) : Cp
         val s = _ui.value
         if (!s.valid) return
         action("signup") {
-            _codeSent.emit(auth.signUp(SignUpForm(s.name.trim(), s.email, s.typed, s.confirm)))
+            // The account is created and signed in at once: the session switches AppRoot to the app.
+            auth.signUp(SignUpForm(s.name.trim(), s.phone, s.typed, s.confirm, s.role))
         }
     }
 }
@@ -597,23 +496,33 @@ fun SignUpScreen(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onTerms: () -> Unit,
-    onCodeSent: (String) -> Unit,
     vm: SignUpViewModel = hiltViewModel(),
 ) {
     CollectMessages(vm)
     val ui by vm.ui.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.codeSent.collect { onCodeSent(it) } }
 
     AuthPage(stringResource(R.string.signup_title), stringResource(R.string.signup_subtitle), onBack) {
         CpCard(gap = CpSpacing.md) {
+            Text(stringResource(R.string.signup_role_label), style = CpTheme.type.labelMd, color = CpColors.OnSurface)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
+                RoleOption(
+                    ui.role == UserRole.PLAYER, stringResource(R.string.role_player), stringResource(R.string.role_player_desc),
+                    { vm.setRole(UserRole.PLAYER) }, Modifier.weight(1f),
+                )
+                RoleOption(
+                    ui.role == UserRole.OWNER, stringResource(R.string.role_owner), stringResource(R.string.role_owner_desc),
+                    { vm.setRole(UserRole.OWNER) }, Modifier.weight(1f),
+                )
+            }
+            Text(stringResource(R.string.signup_role_note), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
             CpTextField(
                 ui.name, vm::setName, Modifier.fillMaxWidth(),
                 label = stringResource(R.string.signup_name_label), placeholder = stringResource(R.string.signup_name_ph),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                 isError = ui.nameError, supportingText = if (ui.nameError) stringResource(R.string.err_name_required) else null,
             )
-            EmailField(ui.email, vm::setEmail, ui.emailError)
+            PhoneField(ui.phone, vm::setPhone, ui.phoneError)
             SecretField(
                 ui.typed, vm::setPwd, stringResource(R.string.auth_pwd_label), isError = ui.pwdError,
                 supportingText = if (ui.pwdError) stringResource(R.string.err_weak_password) else null,
@@ -643,385 +552,6 @@ fun SignUpScreen(
         ) {
             Text(stringResource(R.string.signup_have_account), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant)
             TextLink(stringResource(R.string.signup_sign_in), onSignIn)
-        }
-    }
-}
-
-// ───────────────────────────── 5. E-mail verification (6-digit code) ─────────────────────────────
-
-data class VerifyUi(
-    val email: String = "",
-    val code: String = "",
-    val codeError: Boolean = false,
-    /** Wall-clock millis when "resend" becomes available (60 s after the last code). */
-    val resendAt: Long = 0L,
-    val changing: Boolean = false,
-    val newEmail: String = "",
-    val newEmailSubmitted: Boolean = false,
-    /** Debug builds only: the saved code, shown as a hint. */
-    val debugCode: String? = null,
-) {
-    val newEmailError: Boolean get() = (newEmailSubmitted || '@' in newEmail) && !AuthRules.isValidEmail(newEmail)
-}
-
-@HiltViewModel
-class VerifyEmailViewModel @Inject constructor(private val auth: AuthRepository) : CpViewModel() {
-    private val _ui = MutableStateFlow(VerifyUi())
-    val ui: StateFlow<VerifyUi> = _ui.asStateFlow()
-
-    fun start(email: String) {
-        if (_ui.value.email.isNotEmpty()) return
-        _ui.update { it.copy(email = email) }
-        // The code is saved on the device: after reopening the app the timer continues where it was.
-        viewModelScope.launch { refreshResend() }
-    }
-
-    private suspend fun refreshResend() {
-        val email = _ui.value.email
-        val wait = auth.resendRemainingMs(email, OtpPurpose.VERIFY_EMAIL)
-        val hint = auth.debugOtp(email, OtpPurpose.VERIFY_EMAIL)
-        _ui.update { it.copy(resendAt = System.currentTimeMillis() + wait, debugCode = hint) }
-    }
-
-    fun setCode(v: String) {
-        _ui.update { it.copy(code = v, codeError = false) }
-        if (v.length == OtpManager.CODE_LENGTH) verify()
-    }
-
-    fun verify() {
-        val s = _ui.value
-        if (s.code.length != OtpManager.CODE_LENGTH) {
-            _ui.update { it.copy(codeError = true) }
-            return
-        }
-        action("verify", onError = { c -> if (c in OTP_ERRORS) _ui.update { it.copy(codeError = true) } }) {
-            // Signs in: AppRoot moves on to the photo step / the app by itself.
-            auth.verifyEmail(s.email, s.code)
-        }
-    }
-
-    fun resend() = action("resend") {
-        val email = _ui.value.email
-        auth.resendVerificationCode(email)
-        _ui.update { it.copy(code = "", codeError = false) }
-        refreshResend()
-        toast(R.string.login_code_sent, email)
-    }
-
-    fun showChange(show: Boolean) = _ui.update { it.copy(changing = show, newEmail = "", newEmailSubmitted = false) }
-    fun setNewEmail(v: String) = _ui.update { it.copy(newEmail = v) }
-
-    fun changeEmail() {
-        _ui.update { it.copy(newEmailSubmitted = true) }
-        val s = _ui.value
-        if (!AuthRules.isValidEmail(s.newEmail)) return
-        action("change") {
-            val email = auth.changeSignUpEmail(s.email, s.newEmail)
-            _ui.update { it.copy(email = email, changing = false, code = "", codeError = false) }
-            refreshResend()
-            toast(R.string.login_code_sent, email)
-        }
-    }
-}
-
-@Composable
-fun VerifyEmailScreen(email: String, onBack: () -> Unit, vm: VerifyEmailViewModel = hiltViewModel()) {
-    CollectMessages(vm)
-    LaunchedEffect(email) { vm.start(email) }
-    val ui by vm.ui.collectAsStateWithLifecycle()
-    val busy by vm.busy.collectAsStateWithLifecycle()
-
-    AuthPage(
-        stringResource(R.string.verify_title), stringResource(R.string.verify_body, ui.email), onBack,
-        icon = Icons.Outlined.MarkEmailRead,
-    ) {
-        OtpCard(
-            ui.code, vm::setCode, ui.codeError, ui.resendAt, resendEnabled = busy == null, onResend = vm::resend,
-            debugCode = ui.debugCode,
-        )
-        CpButton(
-            stringResource(R.string.verify_submit), vm::verify, Modifier.fillMaxWidth(), size = BtnSize.Lg,
-            enabled = ui.code.length == OtpManager.CODE_LENGTH, loading = busy == "verify",
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            TextLink(stringResource(R.string.verify_change_email), { vm.showChange(true) }, enabled = busy == null)
-        }
-    }
-
-    if (ui.changing) {
-        CpDialog(
-            title = stringResource(R.string.verify_change_email),
-            body = stringResource(R.string.verify_change_body),
-            onDismiss = { vm.showChange(false) },
-        ) {
-            EmailField(ui.newEmail, vm::setNewEmail, ui.newEmailError, imeAction = ImeAction.Done)
-            CpButton(
-                stringResource(R.string.verify_change_send), vm::changeEmail, Modifier.fillMaxWidth(),
-                loading = busy == "change",
-            )
-            CpButton(stringResource(R.string.action_cancel), { vm.showChange(false) }, Modifier.fillMaxWidth(), style = BtnStyle.Muted)
-        }
-    }
-}
-
-// ───────────────────────────── 6. Forgot password → code → new password ─────────────────────────────
-
-@HiltViewModel
-class ForgotPasswordViewModel @Inject constructor(private val auth: AuthRepository) : CpViewModel() {
-    private val _email = MutableStateFlow("")
-    val email: StateFlow<String> = _email.asStateFlow()
-    private val _submitted = MutableStateFlow(false)
-    val submitted: StateFlow<Boolean> = _submitted.asStateFlow()
-    private val _codeSent = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val codeSent: SharedFlow<String> = _codeSent.asSharedFlow()
-    private var prefilled = false
-
-    fun prefill(v: String) {
-        if (prefilled) return
-        prefilled = true
-        _email.value = v.trim()
-    }
-
-    fun setEmail(v: String) { _email.value = v }
-
-    fun send() {
-        _submitted.value = true
-        val e = _email.value
-        if (!AuthRules.isValidEmail(e)) return
-        val normalized = AuthRules.normalizeEmail(e)
-        // RESEND_TOO_SOON: a code went out less than a minute ago, so continue with that one.
-        action("send", onError = { c -> if (c == ErrorCode.RESEND_TOO_SOON) _codeSent.tryEmit(normalized) }) {
-            auth.requestPasswordReset(e)
-            _codeSent.emit(normalized)
-        }
-    }
-}
-
-@Composable
-fun ForgotPasswordScreen(
-    initialEmail: String,
-    onBack: () -> Unit,
-    onCodeSent: (String) -> Unit,
-    vm: ForgotPasswordViewModel = hiltViewModel(),
-) {
-    CollectMessages(vm)
-    LaunchedEffect(initialEmail) { vm.prefill(initialEmail) }
-    LaunchedEffect(vm) { vm.codeSent.collect { onCodeSent(it) } }
-    val email by vm.email.collectAsStateWithLifecycle()
-    val submitted by vm.submitted.collectAsStateWithLifecycle()
-    val busy by vm.busy.collectAsStateWithLifecycle()
-    val emailError = (submitted || '@' in email) && !AuthRules.isValidEmail(email)
-
-    AuthPage(
-        stringResource(R.string.forgot_title), stringResource(R.string.forgot_body), onBack,
-        icon = Icons.Outlined.LockReset,
-    ) {
-        CpCard(gap = CpSpacing.md) {
-            EmailField(email, vm::setEmail, emailError, imeAction = ImeAction.Send)
-            CpButton(
-                stringResource(R.string.forgot_send), vm::send, Modifier.fillMaxWidth(), size = BtnSize.Lg,
-                loading = busy == "send",
-            )
-        }
-    }
-}
-
-data class ResetUi(
-    val email: String = "",
-    val code: String = "",
-    val codeError: Boolean = false,
-    val typed: String = "",
-    val confirm: String = "",
-    val submitted: Boolean = false,
-    val resendAt: Long = 0L,
-    val done: Boolean = false,
-    /** Debug builds only: the saved code, shown as a hint. */
-    val debugCode: String? = null,
-) {
-    val pwdError: Boolean get() = submitted && !AuthRules.isStrongPassword(typed)
-    val confirmError: Boolean get() = (submitted || confirm.isNotEmpty()) && confirm != typed
-}
-
-@HiltViewModel
-class ResetPasswordViewModel @Inject constructor(private val auth: AuthRepository) : CpViewModel() {
-    private val _ui = MutableStateFlow(ResetUi())
-    val ui: StateFlow<ResetUi> = _ui.asStateFlow()
-
-    fun start(email: String) {
-        if (_ui.value.email.isNotEmpty()) return
-        _ui.update { it.copy(email = email) }
-        viewModelScope.launch { refreshResend() }
-    }
-
-    private suspend fun refreshResend() {
-        val email = _ui.value.email
-        val wait = auth.resendRemainingMs(email, OtpPurpose.RESET_PASSWORD)
-        val hint = auth.debugOtp(email, OtpPurpose.RESET_PASSWORD)
-        _ui.update { it.copy(resendAt = System.currentTimeMillis() + wait, debugCode = hint) }
-    }
-
-    fun setCode(v: String) = _ui.update { it.copy(code = v, codeError = false) }
-    fun setPwd(v: String) = _ui.update { it.copy(typed = v) }
-    fun setConfirm(v: String) = _ui.update { it.copy(confirm = v) }
-
-    fun resend() = action("resend") {
-        val email = _ui.value.email
-        auth.requestPasswordReset(email)
-        _ui.update { it.copy(code = "", codeError = false) }
-        refreshResend()
-        toast(R.string.login_code_sent, email)
-    }
-
-    fun submit() {
-        _ui.update { it.copy(submitted = true, codeError = it.code.length != OtpManager.CODE_LENGTH) }
-        val s = _ui.value
-        if (s.codeError || !AuthRules.isStrongPassword(s.typed) || s.confirm != s.typed) return
-        action("reset", onError = { c -> if (c in OTP_ERRORS) _ui.update { it.copy(codeError = true) } }) {
-            auth.resetPassword(s.email, s.code, s.typed, s.confirm)
-            _ui.update { it.copy(done = true) }
-        }
-    }
-}
-
-@Composable
-fun ResetPasswordScreen(
-    email: String,
-    onBack: () -> Unit,
-    onDone: () -> Unit,
-    vm: ResetPasswordViewModel = hiltViewModel(),
-) {
-    CollectMessages(vm)
-    LaunchedEffect(email) { vm.start(email) }
-    val ui by vm.ui.collectAsStateWithLifecycle()
-    val busy by vm.busy.collectAsStateWithLifecycle()
-
-    if (ui.done) {
-        AuthPage(
-            stringResource(R.string.reset_title), stringResource(R.string.reset_done), onDone,
-            icon = Icons.Outlined.VerifiedUser,
-        ) {
-            CpButton(stringResource(R.string.reset_back_to_login), onDone, Modifier.fillMaxWidth(), size = BtnSize.Lg)
-        }
-        return
-    }
-
-    AuthPage(
-        stringResource(R.string.reset_title), stringResource(R.string.forgot_sent, ui.email), onBack,
-        icon = Icons.Outlined.LockReset,
-    ) {
-        OtpCard(
-            ui.code, vm::setCode, ui.codeError, ui.resendAt, resendEnabled = busy == null, onResend = vm::resend,
-            debugCode = ui.debugCode,
-        )
-        CpCard(gap = CpSpacing.md) {
-            SecretField(
-                ui.typed, vm::setPwd, stringResource(R.string.reset_new_label), isError = ui.pwdError,
-                supportingText = if (ui.pwdError) stringResource(R.string.err_weak_password) else null,
-            )
-            PasswordChecklist(ui.typed)
-            SecretField(
-                ui.confirm, vm::setConfirm, stringResource(R.string.auth_confirm_label), isError = ui.confirmError,
-                supportingText = if (ui.confirmError) stringResource(R.string.err_passwords_mismatch) else null,
-                imeAction = ImeAction.Done,
-            )
-        }
-        CpButton(
-            stringResource(R.string.reset_submit), vm::submit, Modifier.fillMaxWidth(), size = BtnSize.Lg,
-            loading = busy == "reset",
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            // Back to the e-mail step to use another address.
-            TextLink(stringResource(R.string.verify_change_email), onBack, enabled = busy == null)
-        }
-    }
-}
-
-// ───────────────────────────── 7. Optional profile photo (after the first sign-in) ─────────────────────────────
-
-/** Shown by AppRoot once per new account; "تخطي" or saving both complete the step. */
-@HiltViewModel
-class ProfilePhotoViewModel @Inject constructor(private val auth: AuthRepository) : CpViewModel() {
-    val userName: StateFlow<String> = auth.currentUser.map { it?.name.orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-    private val _uri = MutableStateFlow<String?>(null)
-    val uri: StateFlow<String?> = _uri.asStateFlow()
-
-    fun setUri(v: String) { _uri.value = v }
-
-    fun save() {
-        val u = _uri.value ?: return
-        action("save") { auth.updateProfilePicture(u) }
-    }
-
-    fun skip() = action("skip") { auth.skipProfilePicture() }
-}
-
-@Composable
-fun ProfilePhotoScreen(vm: ProfilePhotoViewModel = hiltViewModel()) {
-    CollectMessages(vm)
-    val uri by vm.uri.collectAsStateWithLifecycle()
-    val name by vm.userName.collectAsStateWithLifecycle()
-    val busy by vm.busy.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
-        if (picked != null) {
-            // Keep read access after a restart (granted by the photo picker / documents UI; ignored otherwise).
-            runCatching { context.contentResolver.takePersistableUriPermission(picked, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            vm.setUri(picked.toString())
-        }
-    }
-    val pick: () -> Unit = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-
-    FullScreenBox {
-        Column(
-            Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = CpSpacing.page, vertical = CpSpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(CpSpacing.xl, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CpSpacing.sm)) {
-                Text(
-                    stringResource(R.string.avatar_title), style = CpTheme.type.headlineLgMobile, color = CpColors.OnSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    stringResource(R.string.avatar_body), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant,
-                    textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 320.dp),
-                )
-            }
-            Box(
-                Modifier.size(144.dp).clip(CircleShape).background(CpColors.SurfaceContainer)
-                    .border(2.dp, CpColors.Primary.copy(alpha = 0.4f), CircleShape)
-                    .clickable(role = Role.Button, onClick = pick),
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    uri != null -> AsyncImage(
-                        model = uri, contentDescription = stringResource(R.string.avatar_preview_cd),
-                        contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                    )
-                    name.isNotBlank() -> Text(name.trim().take(1), style = CpTheme.type.displayLgMobile, color = CpColors.Primary)
-                    else -> Icon(Icons.Outlined.Person, null, tint = CpColors.Primary, modifier = Modifier.size(64.dp))
-                }
-            }
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
-                if (uri == null) {
-                    CpButton(
-                        stringResource(R.string.avatar_pick), pick, Modifier.fillMaxWidth(), size = BtnSize.Lg,
-                        icon = Icons.Outlined.AddAPhoto,
-                    )
-                } else {
-                    CpButton(
-                        stringResource(R.string.avatar_save), vm::save, Modifier.fillMaxWidth(), size = BtnSize.Lg,
-                        loading = busy == "save",
-                    )
-                    CpButton(stringResource(R.string.avatar_change), pick, Modifier.fillMaxWidth(), style = BtnStyle.Muted)
-                }
-                CpButton(
-                    stringResource(R.string.avatar_skip), vm::skip, Modifier.fillMaxWidth(), style = BtnStyle.Muted,
-                    loading = busy == "skip",
-                )
-            }
         }
     }
 }
