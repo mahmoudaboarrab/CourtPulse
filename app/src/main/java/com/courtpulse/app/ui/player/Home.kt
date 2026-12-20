@@ -45,13 +45,11 @@ import com.courtpulse.app.ui.common.CollectMessages
 import com.courtpulse.app.ui.common.CpBottomSheet
 import com.courtpulse.app.ui.common.CpViewModel
 import com.courtpulse.app.ui.common.Load
-import com.courtpulse.app.ui.common.Loader
 import com.courtpulse.app.ui.common.LocalAppLanguage
 import com.courtpulse.app.ui.common.areaLabel
 import com.courtpulse.app.ui.common.courtSubtitle
 import com.courtpulse.app.ui.common.map
 import com.courtpulse.app.ui.common.priceLabel
-import com.courtpulse.app.ui.common.surfaceLabel
 import com.courtpulse.app.ui.components.BtnSize
 import com.courtpulse.app.ui.components.BtnStyle
 import com.courtpulse.app.ui.components.CourtImage
@@ -61,7 +59,6 @@ import com.courtpulse.app.ui.components.CpChip
 import com.courtpulse.app.ui.components.EmptyState
 import com.courtpulse.app.ui.components.ErrorState
 import com.courtpulse.app.ui.components.HDivider
-import com.courtpulse.app.ui.components.RatingPill
 import com.courtpulse.app.ui.components.SearchField
 import com.courtpulse.app.ui.components.Skeleton
 import com.courtpulse.app.ui.components.TabHeader
@@ -78,7 +75,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
-/** The only 3 filters allowed by the spec: area / price / available now. */
+/** Price filter (the backend has no price filter, so it is applied on the loaded list). */
 enum class PriceFilter { ANY, UNDER_250, FROM_250_TO_350, OVER_350;
 
     fun matches(p: Int) = when (this) {
@@ -93,9 +90,8 @@ data class HomeFilters(
     val query: String = "",
     val area: Area? = null,
     val price: PriceFilter = PriceFilter.ANY,
-    val availableNow: Boolean = false,
 ) {
-    val active: Boolean get() = query.isNotBlank() || area != null || price != PriceFilter.ANY || availableNow
+    val active: Boolean get() = query.isNotBlank() || area != null || price != PriceFilter.ANY
 }
 
 data class HomeUi(
@@ -106,28 +102,35 @@ data class HomeUi(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(private val courts: CourtRepository) : CpViewModel() {
-    private val loader = Loader(viewModelScope) { courts.refresh() }
+    /** Every court the server returned (GET fields, all pages). Search and filters are applied on this list. */
+    private val all = MutableStateFlow<Load<List<Court>>>(Load.Loading)
     private val filters = MutableStateFlow(HomeFilters())
 
-    val ui: StateFlow<HomeUi> = combine(
-        loader.state, courts.observeCourts(), courts.observeAvailableNow(), filters,
-    ) { load, list, availableNow, f ->
+    val ui: StateFlow<HomeUi> = combine(all, filters) { load, f ->
+        val list = (load as? Load.Ready)?.value.orEmpty()
         val q = f.query.trim()
         val filtered = list.filter { c ->
-            (q.isEmpty() || c.name.contains(q, ignoreCase = true) || c.nameEn.contains(q, ignoreCase = true)) &&
-                (f.area == null || c.area == f.area) &&
-                f.price.matches(c.pricePerHour) &&
-                (!f.availableNow || c.id in availableNow)
+            (q.isEmpty() || c.name.contains(q, ignoreCase = true) || c.area.name.contains(q, ignoreCase = true) ||
+                c.address.contains(q, ignoreCase = true)) &&
+                (f.area == null || c.area.id == f.area.id) &&
+                f.price.matches(c.pricePerHour)
         }
-        HomeUi(load.map { filtered }, f, list.map { it.area }.distinct().sortedBy { it.ordinal })
+        HomeUi(load.map { filtered }, f, list.map { it.area }.distinct().sortedBy { it.id })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUi())
+
+    init {
+        retry()
+    }
 
     fun setQuery(q: String) = filters.update { it.copy(query = q) }
     fun setArea(a: Area?) = filters.update { it.copy(area = a) }
     fun setPrice(p: PriceFilter) = filters.update { it.copy(price = p) }
-    fun toggleAvailableNow() = filters.update { it.copy(availableNow = !it.availableNow) }
     fun clearFilters() = filters.update { HomeFilters() }
-    fun retry() = loader.reload()
+
+    /** First load and the retry button. */
+    fun retry() {
+        load(all) { courts.courts() }
+    }
 }
 
 private enum class HomeSheet { AREA, PRICE }
@@ -166,7 +169,6 @@ fun HomeScreen(onCourt: (Long) -> Unit, onBook: (Long) -> Unit, vm: HomeViewMode
                     if (f.price == PriceFilter.ANY) stringResource(R.string.filter_price) else priceFilterLabel(f.price),
                     f.price != PriceFilter.ANY, { sheet = HomeSheet.PRICE },
                 )
-                CpChip(stringResource(R.string.filter_available_now), f.availableNow, vm::toggleAvailableNow)
             }
         }
         when (val load = ui.courts) {
@@ -177,7 +179,7 @@ fun HomeScreen(onCourt: (Long) -> Unit, onBook: (Long) -> Unit, vm: HomeViewMode
                     Skeleton(Modifier.fillMaxWidth(0.4f).height(14.dp), CpShapes.sm)
                 }
             }
-            Load.Failed -> item { ErrorState(vm::retry) }
+            is Load.Failed -> item { ErrorState(load.code, vm::retry) }
             is Load.Ready -> if (load.value.isEmpty()) {
                 item {
                     EmptyState(Icons.Outlined.SearchOff, stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_body)) {
@@ -239,29 +241,23 @@ fun OptionRow(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** `card-action` from the courts list: 16:9 photo + rating, name, subtitle, price + "احجز الآن". */
+/** `card-action` from the courts list: 16:9 cover photo, name, area, price + "احجز الآن". */
 @Composable
 fun CourtCard(
     court: Court,
     onClick: () -> Unit,
     onBook: () -> Unit,
     modifier: Modifier = Modifier,
-    overlay: (@Composable () -> Unit)? = null,
 ) {
     val lang = LocalAppLanguage.current
     CpCard(modifier, padding = PaddingValues(0.dp), gap = 0.dp, onClick = onClick) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(CpColors.SurfaceContainerLowest)) {
-            CourtImage(court.photos.firstOrNull(), court.displayName(lang), Modifier.fillMaxSize())
-            RatingPill(court.ratingLabel, Modifier.align(Alignment.TopEnd).padding(CpSpacing.md))
-            if (overlay != null) Box(Modifier.align(Alignment.TopStart).padding(CpSpacing.md)) { overlay() }
+            CourtImage(court.coverUrl, court.displayName(lang), Modifier.fillMaxSize())
         }
         Column(Modifier.padding(CpSpacing.lg), verticalArrangement = Arrangement.spacedBy(CpSpacing.md)) {
             Column(verticalArrangement = Arrangement.spacedBy(CpSpacing.xs)) {
                 Text(court.displayName(lang), style = CpTheme.type.titleLg, color = CpColors.OnSurface)
-                Text(
-                    courtSubtitle(court) + " " + surfaceLabel(court.surface),
-                    style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-                )
+                Text(courtSubtitle(court), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant)
             }
             Column {
                 HDivider()
@@ -275,12 +271,3 @@ fun CourtCard(
                         Text(priceLabel(court.pricePerHour), style = CpTheme.type.headlineMd, color = CpColors.Primary)
                         Text(
                             stringResource(R.string.per_hour), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 3.dp),
-                        )
-                    }
-                    CpButton(stringResource(R.string.action_book_now), onBook, size = BtnSize.Sm)
-                }
-            }
-        }
-    }
-}
