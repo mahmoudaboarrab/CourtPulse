@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,12 +28,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Stadium
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
@@ -62,6 +58,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -72,37 +69,29 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.courtpulse.app.R
+import com.courtpulse.app.core.ErrorCode
 import com.courtpulse.app.notifications.InAppNotice
-import androidx.navigation.toRoute
-import com.courtpulse.app.ui.auth.ForgotPasswordScreen
 import com.courtpulse.app.ui.auth.LoginScreen
-import com.courtpulse.app.ui.auth.ProfilePhotoScreen
-import com.courtpulse.app.ui.auth.ResetPasswordScreen
 import com.courtpulse.app.ui.auth.SignUpScreen
 import com.courtpulse.app.ui.auth.SplashScreen
-import com.courtpulse.app.ui.auth.VerifyEmailScreen
 import com.courtpulse.app.ui.auth.TermsScreen
 import com.courtpulse.app.ui.common.LocalSnackbar
+import com.courtpulse.app.ui.common.messageRes
+import com.courtpulse.app.ui.components.BtnSize
+import com.courtpulse.app.ui.components.CpButton
 import com.courtpulse.app.ui.components.HDivider
 import com.courtpulse.app.ui.components.IconTile
 import com.courtpulse.app.ui.components.stateColor
-import com.courtpulse.app.ui.dev.DevToolsScreen
 import com.courtpulse.app.ui.owner.EditCourtScreen
-import com.courtpulse.app.ui.owner.ManageSlotsScreen
 import com.courtpulse.app.ui.owner.OwnerBookingsScreen
 import com.courtpulse.app.ui.owner.OwnerDashboardScreen
 import com.courtpulse.app.ui.owner.OwnerDashboardViewModel
-import com.courtpulse.app.ui.owner.OwnerObjectionScreen
 import com.courtpulse.app.ui.player.AddCourtScreen
-import com.courtpulse.app.ui.player.BannedScreen
 import com.courtpulse.app.ui.player.BookingSuccessScreen
 import com.courtpulse.app.ui.player.CourtDetailsScreen
-import com.courtpulse.app.ui.player.FavoritesScreen
 import com.courtpulse.app.ui.player.HomeScreen
 import com.courtpulse.app.ui.player.MyBookingsScreen
-import com.courtpulse.app.ui.player.ObjectionScreen
 import com.courtpulse.app.ui.player.ProfileScreen
-import com.courtpulse.app.ui.player.RateScreen
 import com.courtpulse.app.ui.player.SlotPickerScreen
 import com.courtpulse.app.ui.theme.CpColors
 import com.courtpulse.app.ui.theme.CpShapes
@@ -119,29 +108,19 @@ import kotlin.reflect.KClass
 @Serializable data object TermsRoute
 @Serializable data object LoginRoute
 @Serializable data object SignUpRoute
-@Serializable data class VerifyEmailRoute(val email: String)
-@Serializable data class ForgotPasswordRoute(val email: String = "")
-@Serializable data class ResetPasswordRoute(val email: String)
-@Serializable data object DevToolsRoute
-@Serializable data object BannedRoute
 
 @Serializable data object HomeRoute
 @Serializable data object MyBookingsRoute
-@Serializable data object FavoritesRoute
 @Serializable data object ProfileRoute
-@Serializable data object DeviceFilesRoute
 @Serializable data object OwnerRoute
 
 @Serializable data class CourtRoute(val courtId: Long)
+/** [date] = yyyy-MM-dd and [slotId] = the start hour of the slot, both optional (preselected from the court page). */
 @Serializable data class SlotPickerRoute(val courtId: Long, val date: String? = null, val slotId: Int? = null)
 @Serializable data class BookingSuccessRoute(val bookingId: Long)
-@Serializable data class RateRoute(val bookingId: Long)
-@Serializable data class ObjectionRoute(val bookingId: Long)
 @Serializable data object AddCourtRoute
 @Serializable data class OwnerBookingsRoute(val courtId: Long)
-@Serializable data class ManageSlotsRoute(val courtId: Long)
 @Serializable data class EditCourtRoute(val courtId: Long)
-@Serializable data class OwnerObjectionRoute(val bookingId: Long)
 
 private data class Tab(
     val route: Any,
@@ -153,7 +132,7 @@ private data class Tab(
 )
 
 /**
- * Root: picks the graph from the session (auth / banned / main) and hosts the
+ * Root: picks the graph from the session (checking / sign-in / main) and hosts the
  * snackbar + in-app notification banner shared by every screen.
  */
 @Composable
@@ -163,13 +142,13 @@ fun AppRoot(vm: AppViewModel, state: AppState?) {
         Box(Modifier.fillMaxSize().background(CpColors.Background)) {
             val user = state?.user
             when {
-                state == null || !state.seeded -> BootScreen()
+                state == null -> BootScreen()
+                // A saved session exists but the server couldn't be reached: retry instead of dropping the login.
+                state.bootError != null -> BootErrorScreen(state.bootError, onRetry = vm::restoreSession)
+                !state.ready -> BootScreen()
                 user == null -> key("auth") { AuthNav(vm, state) }
-                state.banned -> key("banned", user.id) { BannedNav(vm) }
-                // Optional photo step right after the first sign-in (saved or skipped once per account).
-                !user.avatarPromptDone -> key("avatar", user.id) { ProfilePhotoScreen() }
-                // Keyed on the role too: when a player adds their first court the whole graph switches to the owner one.
-                else -> key("main", user.id, user.isOwner) { MainNav(vm, user.isOwner) }
+                // The role is fixed at sign-up, so each account only ever sees its own graph.
+                else -> key("main", user.id) { MainNav(vm, user.isOwner) }
             }
             NoticeBanner(vm)
             SnackbarHost(
@@ -194,6 +173,27 @@ private fun BootScreen() {
     }
 }
 
+@Composable
+private fun BootErrorScreen(code: ErrorCode, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(CpColors.Surface), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.padding(horizontal = CpSpacing.page),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(CpSpacing.lg),
+        ) {
+            IconTile(
+                Icons.Outlined.SportsSoccer, CpColors.Primary, size = 80.dp, iconSize = 44.dp, shape = CpShapes.xl,
+                container = CpColors.SurfaceContainer, border = CpColors.Primary.copy(alpha = 0.4f),
+            )
+            Text(
+                stringResource(code.messageRes()), style = CpTheme.type.bodyMd, color = CpColors.OnSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            CpButton(stringResource(R.string.action_retry), onRetry, Modifier.fillMaxWidth(), size = BtnSize.Lg)
+        }
+    }
+}
+
 // ───────────────────────────── Graphs ─────────────────────────────
 
 @Composable
@@ -208,7 +208,6 @@ private fun AuthNav(vm: AppViewModel, state: AppState) {
             SplashScreen(
                 onStart = { nav.navigate(if (current.settings.termsAccepted) LoginRoute else TermsRoute) },
                 onToggleLanguage = vm::toggleLanguage,
-                onDevTools = { nav.navigate(DevToolsRoute) },
             )
         }
         composable<TermsRoute> {
@@ -229,8 +228,6 @@ private fun AuthNav(vm: AppViewModel, state: AppState) {
             LoginScreen(
                 onBack = { nav.popBackStack() },
                 onSignUp = { nav.navigate(SignUpRoute) },
-                onForgot = { email -> nav.navigate(ForgotPasswordRoute(email)) },
-                onVerify = { email -> nav.navigate(VerifyEmailRoute(email)) },
             )
         }
         composable<SignUpRoute> {
@@ -238,48 +235,8 @@ private fun AuthNav(vm: AppViewModel, state: AppState) {
                 onBack = { nav.popBackStack() },
                 onSignIn = { if (!nav.popBackStack(LoginRoute, inclusive = false)) nav.navigate(LoginRoute) },
                 onTerms = { nav.navigate(TermsRoute) },
-                onCodeSent = { email -> nav.navigate(VerifyEmailRoute(email)) },
             )
         }
-        composable<VerifyEmailRoute> { entry ->
-            VerifyEmailScreen(entry.toRoute<VerifyEmailRoute>().email, onBack = { nav.popBackStack() })
-        }
-        composable<ForgotPasswordRoute> { entry ->
-            ForgotPasswordScreen(
-                entry.toRoute<ForgotPasswordRoute>().email,
-                onBack = { nav.popBackStack() },
-                onCodeSent = { email -> nav.navigate(ResetPasswordRoute(email)) },
-            )
-        }
-        composable<ResetPasswordRoute> { entry ->
-            ResetPasswordScreen(
-                entry.toRoute<ResetPasswordRoute>().email,
-                onBack = { nav.popBackStack() },
-                onDone = { if (!nav.popBackStack(LoginRoute, inclusive = false)) nav.navigate(LoginRoute) },
-            )
-        }
-        composable<DevToolsRoute> { DevToolsScreen(onBack = { nav.popBackStack() }) }
-    }
-}
-
-@Composable
-private fun BannedNav(vm: AppViewModel) {
-    val nav = rememberNavController()
-    NavHost(
-        nav, startDestination = BannedRoute,
-        enterTransition = { fadeIn(tween(150)) }, exitTransition = { fadeOut(tween(150)) },
-    ) {
-        composable<BannedRoute> {
-            BannedScreen(
-                onObjection = { nav.navigate(ObjectionRoute(it)) },
-                onTerms = { nav.navigate(TermsRoute) },
-                onLogout = vm::logout,
-                onDevTools = { nav.navigate(DevToolsRoute) },
-            )
-        }
-        composable<ObjectionRoute> { ObjectionScreen(onBack = { nav.popBackStack() }) }
-        composable<TermsRoute> { TermsScreen(onBack = { nav.popBackStack() }, onAccept = { nav.popBackStack() }) }
-        composable<DevToolsRoute> { DevToolsScreen(onBack = { nav.popBackStack() }) }
     }
 }
 
@@ -308,16 +265,7 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
                     }
                     composable<MyBookingsRoute> {
                         MyBookingsScreen(
-                            onRate = { nav.navigate(RateRoute(it)) },
-                            onObjection = { nav.navigate(ObjectionRoute(it)) },
                             onCourt = { nav.navigate(CourtRoute(it)) },
-                            onExplore = { goTab(HomeRoute) },
-                        )
-                    }
-                    composable<FavoritesRoute> {
-                        FavoritesScreen(
-                            onCourt = { nav.navigate(CourtRoute(it)) },
-                            onBook = { nav.navigate(SlotPickerRoute(it)) },
                             onExplore = { goTab(HomeRoute) },
                         )
                     }
@@ -329,52 +277,38 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
                         )
                     }
                     composable<BookingSuccessRoute> { BookingSuccessScreen(onClose = back, onMyBookings = { goTab(MyBookingsRoute) }) }
-                    composable<RateRoute> { RateScreen(onBack = back) }
-                    composable<ObjectionRoute> { ObjectionScreen(onBack = back) }
                 } else {
                     composable<OwnerRoute> {
                         OwnerDashboardScreen(
                             onBookings = { nav.navigate(OwnerBookingsRoute(it)) },
-                            onSlots = { nav.navigate(ManageSlotsRoute(it)) },
                             onEditCourt = { nav.navigate(EditCourtRoute(it)) },
                             onAddCourt = { nav.navigate(AddCourtRoute) },
-                            onObjection = { nav.navigate(OwnerObjectionRoute(it)) },
                         )
                     }
-                    composable<OwnerBookingsRoute> {
-                        OwnerBookingsScreen(onBack = back, onObjection = { nav.navigate(OwnerObjectionRoute(it)) })
-                    }
-                    composable<ManageSlotsRoute> { ManageSlotsScreen(onBack = back) }
+                    composable<OwnerBookingsRoute> { OwnerBookingsScreen(onBack = back) }
                     composable<EditCourtRoute> {
                         EditCourtScreen(onBack = back, onDeleted = { if (!nav.popBackStack<OwnerRoute>(inclusive = false)) goTab(OwnerRoute) })
                     }
-                    composable<OwnerObjectionRoute> { OwnerObjectionScreen(onBack = back) }
-                }
-                // "سجّل ملعبك" opens the form directly, for players and owners. A player's first court flips the role
-                // and AppRoot swaps to the owner graph by itself; an owner returns to the dashboard on the new court.
-                composable<AddCourtRoute> {
-                    AddCourtScreen(
-                        onBack = back,
-                        onAdded = { id ->
-                            nav.previousBackStackEntry?.savedStateHandle?.set(OwnerDashboardViewModel.KEY_COURT, id)
-                            back()
-                        },
-                    )
+                    // Owners add courts from the dashboard; the dashboard then selects the new court.
+                    composable<AddCourtRoute> {
+                        AddCourtScreen(
+                            onBack = back,
+                            onAdded = { id ->
+                                nav.previousBackStackEntry?.savedStateHandle?.set(OwnerDashboardViewModel.KEY_COURT, id)
+                                back()
+                            },
+                        )
+                    }
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(
                         onToggleLanguage = vm::toggleLanguage,
                         onLogout = vm::logout,
-                        onAddCourt = { nav.navigate(AddCourtRoute) },
-                        onOwnerArea = { if (isOwner) goTab(OwnerRoute) },
+                        onOwnerArea = { goTab(OwnerRoute) },
                         onTerms = { nav.navigate(TermsRoute) },
-                        onDevTools = { nav.navigate(DevToolsRoute) },
-                        onDeviceFiles = { nav.navigate(DeviceFilesRoute) },
                     )
                 }
                 composable<TermsRoute> { TermsScreen(onBack = back, onAccept = back) }
-                composable<DevToolsRoute> { DevToolsScreen(onBack = back) }
-                composable<DeviceFilesRoute> { com.courtpulse.app.ui.player.DeviceFilesScreen(onBack = back) }
             }
         }
         if (activeTab != null) {
@@ -383,14 +317,14 @@ private fun MainNav(vm: AppViewModel, isOwner: Boolean) {
     }
 }
 
-/** Owner: "My courts" + Profile only. Player: Home, Bookings, Favorites, Profile. */
+/** Owner: "My courts" + Profile only. Player: Home, Bookings, Profile. */
 private fun buildTabs(isOwner: Boolean): List<Tab> {
     val profile = Tab(ProfileRoute, R.string.tab_profile, Icons.Outlined.Person, Icons.Filled.Person, listOf(ProfileRoute::class))
     return if (isOwner) {
         listOf(
             Tab(
                 OwnerRoute, R.string.tab_owner, Icons.Outlined.Stadium, Icons.Filled.Stadium,
-                listOf(OwnerRoute::class, OwnerBookingsRoute::class, ManageSlotsRoute::class),
+                listOf(OwnerRoute::class, OwnerBookingsRoute::class),
             ),
             profile,
         )
@@ -398,7 +332,6 @@ private fun buildTabs(isOwner: Boolean): List<Tab> {
         listOf(
             Tab(HomeRoute, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home, listOf(HomeRoute::class)),
             Tab(MyBookingsRoute, R.string.tab_bookings, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth, listOf(MyBookingsRoute::class)),
-            Tab(FavoritesRoute, R.string.tab_favorites, Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite, listOf(FavoritesRoute::class)),
             profile,
         )
     }
@@ -451,7 +384,7 @@ private fun CpSnackbar(message: String) {
     }
 }
 
-/** In-app mirror of every local "push" (visible even when notification permission is denied). */
+/** In-app mirror of every local notification (visible even when the notification permission is denied). */
 @Composable
 private fun BoxScope.NoticeBanner(vm: AppViewModel) {
     var notice by remember { mutableStateOf<InAppNotice?>(null) }
@@ -499,7 +432,3 @@ private fun NotificationPermissionRequest() {
         if (!granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
-
-@Suppress("unused")
-@Composable
-private fun VSpace(h: Int) = Spacer(Modifier.height(h.dp))
