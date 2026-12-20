@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -36,17 +37,15 @@ fun Context.withLanguage(language: AppLanguage): Context {
     return createConfigurationContext(config)
 }
 
+/** One DataStore file: language, terms flag, and the encrypted login token (see data/remote/TokenStore). */
 val Context.cpDataStore: DataStore<Preferences> by preferencesDataStore(name = "courtpulse_prefs")
 
-/**
- * The ONLY things the app keeps on the device: the language (here) and the encrypted login token
- * (see data/remote/TokenStore.kt). Everything else comes from the backend.
- */
+/** The only preferences the app keeps on the device. Everything else comes from the backend. */
 data class AppSettings(
     val language: AppLanguage = AppLanguage.AR,
+    val termsAccepted: Boolean = false,
 )
 
-/** DataStore-backed language setting. */
 @Singleton
 class SettingsStore @Inject constructor(@ApplicationContext private val context: Context) {
     private val ds get() = context.cpDataStore
@@ -57,11 +56,15 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     suspend fun setLanguage(l: AppLanguage) = ds.edit { it[K_LANG] = l.tag }
 
+    suspend fun setTermsAccepted(v: Boolean) = ds.edit { it[K_TERMS] = v }
+
     companion object {
         private val K_LANG = stringPreferencesKey("language")
+        private val K_TERMS = booleanPreferencesKey("terms_accepted")
 
         private fun Preferences.toSettings() = AppSettings(
             language = AppLanguage.from(this[K_LANG]),
+            termsAccepted = this[K_TERMS] ?: false,
         )
 
         /** Used from Activity.attachBaseContext, before Hilt injection. Tiny file → fast. */
@@ -71,7 +74,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     }
 }
 
-/** App time source (real device time). An interface so tests can freeze it. */
+/** App time source (epoch ms). Injected so screens and tests don't call System.currentTimeMillis directly. */
 interface AppClock {
     fun now(): Long
 }
@@ -82,64 +85,57 @@ class SystemAppClock @Inject constructor() : AppClock {
 }
 
 /**
- * Every failure the UI can show. Each code maps to one clear Arabic/English message
- * (strings.xml, see ui/common/Common.kt) and the network layer (data/remote/ApiErrors.kt)
- * produces them from the HTTP status / backend body.
+ * Everything that can go wrong, as a code the UI turns into an Arabic/English message (ErrorCode.messageRes in Common.kt).
+ * The server-side codes are produced by data/remote/ApiErrors from HTTP statuses and replies.
  */
 enum class ErrorCode {
-    // ── Transport / HTTP status ──
-    /** No internet, DNS failure, timeout. */
+    // ── Network / server ──
+    /** No connection, DNS failure or timeout. */
     NETWORK,
-    /** 401: missing / expired token (or wrong credentials on login: see [INVALID_CREDENTIALS]). */
-    UNAUTHORIZED,
-    /** 403: wrong role or disabled account. */
-    FORBIDDEN,
-    /** 404 */
-    NOT_FOUND,
-    /** 409: the action conflicts with the current state (generic). */
-    CONFLICT,
-    /** 422: the server rejected the input (field messages in [CpException.fieldErrors]). */
-    VALIDATION,
-    /** 429: too many requests / too many unpaid bookings. */
-    TOO_MANY_REQUESTS,
-    /** 5xx */
-    SERVER,
+    SERVER_ERROR,
+    /** The server answered 2xx with a body the app can't read. */
+    UNEXPECTED_RESPONSE,
     UNKNOWN,
-
-    // ── Auth ──
+    /** 401 on a request that carried a token: the session ended. */
+    UNAUTHORIZED,
     NOT_SIGNED_IN,
-    INVALID_CREDENTIALS,
     ACCOUNT_DISABLED,
-    NAME_REQUIRED,
+    /** 403: the account's role can't use this route. */
+    FORBIDDEN,
+    NOT_FOUND,
+    /** 422 with a message that has no dedicated code. */
+    VALIDATION,
+    TOO_MANY_REQUESTS,
+    INVALID_STATE,
+
+    // ── Booking ──
+    SLOT_TAKEN,
+    SLOT_CLOSED,
+    SLOT_PAST,
+    /** 429: too many unpaid bookings at once. */
+    TOO_MANY_PENDING,
+    BOOKING_CANNOT_BE_CANCELLED,
+    BOOKING_ALREADY_STARTED,
+
+    // ── Owner / courts ──
+    /** A court with upcoming bookings can't be deleted. */
+    COURT_HAS_UPCOMING_BOOKINGS,
+    /** A court keeps 3 to 5 photos. */
+    PHOTOS_LIMIT,
+    /** The request body was too big (the host rejects large uploads). */
+    PHOTO_TOO_LARGE,
+    /** The maps link has no coordinates the app can read. */
+    INVALID_MAPS_LINK,
+
+    // ── Auth (mobile number + password) ──
+    /** Not a valid Egyptian mobile (010/011/012/015 + 8 digits). */
     INVALID_PHONE,
     PHONE_ALREADY_EXISTS,
     WEAK_PASSWORD,
     PASSWORDS_DONT_MATCH,
-    ROLE_REQUIRED,
-
-    // ── Booking ──
-    /** 409 on POST bookings: somebody took the slot, the slot is closed, or it is in the past. */
-    SLOT_TAKEN,
-    /** 409 on cancel: already cancelled / expired / started. */
-    CANNOT_CANCEL,
-
-    // ── Owner courts ──
-    /** A court keeps 3 to 5 photos. */
-    PHOTOS_LIMIT,
-    /** Court created but a photo upload failed: the court is NOT created again, retry only the photos. */
-    PHOTO_UPLOAD_FAILED,
-    /** Close time later than 23:00 or not after the open time. */
-    INVALID_WORKING_HOURS,
-    INVALID_PRICE,
+    INVALID_CREDENTIALS,
+    NAME_REQUIRED,
 }
 
-/**
- * [serverMessage]: the backend's own `message` (English, for logs only, never shown to the user).
- * [fieldErrors]: the backend's `errors` map on 422, e.g. {"phone": ["has already been taken"]}.
- */
-class CpException(
-    val code: ErrorCode,
-    val serverMessage: String? = null,
-    val fieldErrors: Map<String, List<String>> = emptyMap(),
-    cause: Throwable? = null,
-) : Exception(serverMessage ?: code.name, cause)
+/** [detail] = the raw server message (English), kept only for debugging; never shown to the user. */
+class CpException(val code: ErrorCode, val detail: String? = null) : Exception(code.name)
