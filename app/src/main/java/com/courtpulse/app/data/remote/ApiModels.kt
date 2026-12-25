@@ -117,6 +117,8 @@ data class FieldDto(
     val name: String,
     val description: String? = null,
     val address: String? = null,
+    /** The owner's phone. The backend does not return it yet: the app hides it while it is null. */
+    val phone: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     @SerialName("price_per_hour") val pricePerHour: Long = 0,
