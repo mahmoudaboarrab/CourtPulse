@@ -58,7 +58,10 @@ fun PhotoDto.toDomain(): CourtPhoto = CourtPhoto(
     isCover = isCover,
 )
 
-/** The backend returns no court phone: for the owner's own courts the caller passes the account phone. */
+/**
+ * [phone] = the account phone, passed for the owner's own courts. Players get the court payload's phone,
+ * which the backend does not return yet (null = the screen hides it).
+ */
 fun FieldDto.toDomain(phone: String? = null): Court {
     val photoList = photos.orEmpty().map { it.toDomain() }
     val cover = coverPhoto?.toDomain() ?: photoList.firstOrNull { it.isCover } ?: photoList.firstOrNull()
@@ -70,7 +73,7 @@ fun FieldDto.toDomain(phone: String? = null): Court {
         address = address.orEmpty(),
         lat = latitude,
         lng = longitude,
-        phone = phone,
+        phone = phone ?: this.phone?.takeIf { it.isNotBlank() },
         pricePerHour = piastersToEgp(pricePerHour),
         hours = workingHours?.firstOrNull()?.let {
             // Every day has the same range when the court was created by the app; a court made elsewhere shows its first day.
