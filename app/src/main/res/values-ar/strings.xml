@@ -6,87 +6,35 @@
     <!-- Common -->
     <string name="action_retry">حاول تاني</string>
     <string name="cd_back">رجوع</string>
-    <string name="cd_star">%1$d نجوم</string>
     <string name="state_error_title">حصلت مشكلة في الاتصال</string>
-    <string name="state_error_body">اتأكد من الإنترنت وحاول تاني.</string>
     <string name="price_egp">%1$d ج.م</string>
-    <string name="format_vs">%1$d ضد %1$d</string>
     <string name="working_hours_daily">يومياً %1$s</string>
-    <string name="policy_cancel_body_court">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب عدم حضور.</string>
-
-    <!-- Areas -->
-    <string name="area_new_cairo">القاهرة الجديدة</string>
-    <string name="area_nasr_city">مدينة نصر</string>
-    <string name="area_maadi">المعادي</string>
-    <string name="area_zamalek">الزمالك</string>
-    <string name="area_giza">الجيزة</string>
-    <string name="area_october">6 أكتوبر</string>
-    <string name="area_alexandria">الإسكندرية</string>
-    <string name="area_tanta">طنطا</string>
-
-    <!-- Surfaces -->
-    <string name="surface_artificial">نجيل صناعي</string>
-    <string name="surface_natural">نجيل طبيعي</string>
-    <string name="surface_tartan">ترتان</string>
+    <string name="policy_cancel_body_court">تقدر تلغي في أي وقت قبل بداية الماتش.</string>
 
     <!-- Errors -->
     <string name="err_network">مفيش اتصال، حاول تاني.</string>
     <string name="err_slot_taken">الميعاد ده لسه متحجز حالاً، اختار ميعاد تاني.</string>
-    <string name="err_slot_closed">الميعاد ده مقفول من صاحب الملعب.</string>
+    <string name="err_slot_closed">الميعاد ده مش متاح في الملعب.</string>
     <string name="err_slot_past">الميعاد ده عدى خلاص.</string>
-    <string name="err_invalid_email">اكتب إيميل صحيح.</string>
-    <string name="err_invalid_otp">الكود غلط، راجعه وحاول تاني.</string>
-    <string name="err_resend_cooldown">استنى دقيقة قبل ما تطلب كود جديد.</string>
-    <string name="err_banned">حسابك موقوف بسبب تكرار عدم الحضور.</string>
-    <string name="err_no_show_too_early">تقدر تبلّغ بعدم الحضور بعد 10 دقايق من بداية الميعاد بس.</string>
-    <string name="err_booked_slot_locked">مينفعش تقفل ساعة محجوزة.</string>
-    <string name="err_past_slot_locked">مينفعش تعدل ساعة عدت.</string>
-    <string name="err_already_rated">انت قيمت الحجز ده قبل كده.</string>
-    <string name="err_not_attended">التقييم متاح بعد ما صاحب الملعب يأكد حضورك.</string>
-    <string name="err_im_here_too_early">زرار «أنا موجود» بيشتغل من قبل الميعاد بنص ساعة بس.</string>
-    <string name="err_owner_account">حساب صاحب الملعب بيدير ملعبه بس، ومينفعش يستخدم خصائص اللاعب.</string>
     <string name="err_invalid_state">الإجراء ده مش متاح دلوقتي.</string>
     <string name="err_validation">راجع البيانات المطلوبة.</string>
     <string name="err_not_found">مش لاقيين اللي بتدور عليه.</string>
     <string name="err_not_signed_in">لازم تسجل دخول الأول.</string>
 
     <!-- Notification channels -->
-    <string name="channel_bookings">الحجوزات</string>
     <string name="channel_reminders">التذكيرات</string>
-    <string name="channel_no_show">تنبيهات عدم الحضور</string>
-    <string name="channel_owner">صاحب الملعب</string>
-    <string name="channel_auth">كود الدخول</string>
 
     <!-- Notifications -->
-    <string name="notif_booking_title">تم تأكيد الحجز ✅</string>
-    <string name="notif_booking_body">%1$s • %2$s • %3$s — كود الحجز %4$s</string>
     <string name="notif_reminder_title">ماتشك كمان ساعة ⚽</string>
-    <string name="notif_reminder_body">%1$s • %2$s — الكود %3$s</string>
-    <string name="notif_arrived_title">اللاعب وصل</string>
-    <string name="notif_arrived_body">%1$s وصل لحجز %2$s (كود %3$s). أكد استلام الدفع.</string>
-    <string name="notif_attended_title">تم تأكيد حضورك</string>
-    <string name="notif_attended_body">قيّم تجربتك في %1$s.</string>
-    <string name="notif_warning_title">تحذير عدم حضور</string>
-    <string name="notif_warning_body">اتسجّل عليك بلاغ عدم حضور (%1$d/%2$d). عند 3 بلاغات الحساب هيتوقف.</string>
-    <string name="notif_banned_title">تم إيقاف حسابك</string>
-    <string name="notif_banned_body">حسابك اتوقف بسبب 3 بلاغات عدم حضور.</string>
-    <string name="notif_objection_title">اعتراض جديد على بلاغ</string>
-    <string name="notif_objection_body">%1$s اعترض على بلاغ عدم الحضور.</string>
-    <string name="notif_objection_accepted_title">تم قبول اعتراضك</string>
-    <string name="notif_objection_accepted_body">البلاغ اتلغى ومش هيتحسب عليك.</string>
-    <string name="notif_objection_rejected_title">تم رفض اعتراضك</string>
-    <string name="notif_objection_rejected_body">صاحب الملعب رفض الاعتراض والبلاغ لسه قائم.</string>
-    <string name="notif_test_title">إشعار تجريبي</string>
-    <string name="notif_test_body">الإشعارات شغالة تمام 👌</string>
+    <string name="notif_reminder_body">%1$s • %2$s</string>
 
     <!-- Share -->
-    <string name="share_booking_text">⚽ حجز CourtPulse\nكود الحجز: *%1$s*\nالملعب: %2$s\nاليوم: %3$s\nالساعة: %4$s\nالعنوان: %5$s\nالسعر: %6$s (كاش في الملعب)\nالخريطة: %7$s</string>
+    <string name="share_booking_text">⚽ حجز CourtPulse\nالملعب: %1$s\nاليوم: %2$s\nالميعاد: %3$s\nالعنوان: %4$s\nالسعر: %5$s (كاش في الملعب)</string>
 
     <!-- Tabs -->
     <string name="tab_home">الرئيسية</string>
     <string name="tab_bookings">حجوزاتي</string>
     <string name="tab_owner">ملاعبي</string>
-    <string name="tab_favorites">المفضلة</string>
     <string name="tab_profile">بروفايل</string>
 
     <!-- Splash / Terms / Login -->
@@ -94,59 +42,38 @@
     <string name="splash_image_cd">ملعب كرة قدم ليلي بإضاءة نيون خضراء</string>
     <string name="splash_ready">ملاعب جاهزة للحجز</string>
     <string name="splash_tagline">احجز ملعبك في ثواني</string>
-    <string name="splash_body">أسرع طريقة لحجز ملاعب الخماسي والسباعي في مصر بتأكيد فوري ومواعيد مباشرة.</string>
+    <string name="splash_body">أسرع طريقة لحجز ملاعب الكورة في مصر، بمواعيد محدّثة.</string>
     <string name="action_start">ابدأ</string>
     <string name="action_cancel">إلغاء</string>
     <string name="terms_header">قواعد اللعب والحجز</string>
     <string name="terms_title">الشروط وسياسة الإلغاء</string>
-    <string name="terms_intro">نلتزم بضمان مواعيد دقيقة للجميع. يرجى مراجعة قواعد الحضور والإلغاء قبل المتابعة.</string>
-    <string name="terms_cancel_title">سياسة الإلغاء الصارمة</string>
-    <string name="terms_cancel_body">إلغاء مجاني حتى 4 ساعات قبل الموعد، بعد كده يُحتسب عدم حضور</string>
-    <string name="terms_strikes_title">قاعدة الـ 3 مخالفات (3-Strike Ban)</string>
-    <string name="terms_strikes_body">تسجيل 3 حالات عدم حضور يؤدي إلى حظر الحساب تلقائياً من الحجز لمدة 30 يوماً لضمان جدية المواعيد.</string>
+    <string name="terms_intro">راجع قواعد الحجز والإلغاء قبل ما تكمل.</string>
+    <string name="terms_cancel_title">سياسة الإلغاء</string>
+    <string name="terms_cancel_body">تقدر تلغي في أي وقت قبل بداية الماتش</string>
+    <string name="terms_strikes_title">حجز مؤقت</string>
+    <string name="terms_strikes_body">الحجز الجديد بيفضل معلّق، ولو ما اتأكدش في الوقت الميعاد بيتفتح تلقائيًا.</string>
     <string name="terms_arrival_title">الحضور قبل المباراة</string>
-    <string name="terms_arrival_body">يرجى التواجد بالملعب قبل موعد الحجز بـ 10 دقائق على الأقل لتسجيل الدخول.</string>
+    <string name="terms_arrival_body">ياريت تكون في الملعب قبل ميعادك بـ 10 دقايق على الأقل.</string>
     <string name="terms_accept">أوافق وأكمل</string>
     <string name="login_title">تسجيل الدخول</string>
-    <string name="login_subtitle">أهلاً بيك تاني! ادخل بالإيميل والباسورد.</string>
-    <string name="login_email_label">البريد الإلكتروني</string>
-    <string name="login_otp_label">أدخل كود التحقق (6 أرقام)</string>
-    <string name="login_resend">إعادة إرسال الكود</string>
-    <string name="login_resend_in">إعادة الإرسال بعد %1$s</string>
-    <string name="login_code_sent">بعتنالك الكود على %1$s</string>
-    <string name="login_debug_otp_hint">وضع التجربة: الكود هو %1$s</string>
+    <string name="login_subtitle">أهلًا بيك! سجّل الدخول برقم الموبايل والباسورد.</string>
     <string name="apply_maps_label">لينك جوجل ماب</string>
     <string name="apply_maps_error">حط لينك جوجل ماب صحيح (زي https://maps.app.goo.gl/…)</string>
-    <string name="apply_phone_error">اكتب رقم موبايل مصري صحيح (زي 01012345678)</string>
     <string name="apply_price_error">اكتب سعر الساعة بالأرقام وأكبر من 0</string>
     <string name="apply_open_at">بيفتح الساعة</string>
     <string name="apply_close_at">بيقفل الساعة</string>
-    <string name="apply_next_day">تاني يوم</string>
     <string name="err_invalid_phone">اكتب رقم موبايل مصري صحيح (010 أو 011 أو 012 أو 015 + 8 أرقام).</string>
-    <string name="err_phone_required">عشان تسجل ملعب لازم تضيف رقم موبايل صحيح لحسابك.</string>
 
-    <!-- الدخول بالإيميل والباسورد -->
+    <!-- الباسورد -->
     <string name="err_pwd_required">اكتب الباسورد.</string>
     <string name="err_terms_required">لازم توافق على الشروط عشان تكمل.</string>
-    <string name="err_email_exists">فيه حساب بالإيميل ده قبل كده. سجّل دخول أو غيّر الباسورد.</string>
-    <string name="err_weak_password">الباسورد لازم يكون 8 حروف على الأقل وفيه حرف كابيتال وحرف سمول ورقم.</string>
+    <string name="err_weak_password">الباسورد لازم يكون 8 حروف على الأقل.</string>
     <string name="err_passwords_mismatch">الباسوردين مش زي بعض.</string>
-    <string name="err_invalid_credentials">الإيميل أو الباسورد غلط.</string>
-    <string name="err_email_not_verified">لازم تأكد إيميلك الأول. بعتنالك كود.</string>
-    <string name="err_otp_expired">الكود ده انتهى. اطلب كود جديد.</string>
-    <string name="err_too_many_otp">محاولات غلط كتير. اطلب كود جديد.</string>
+    <string name="err_invalid_credentials">رقم الموبايل أو الباسورد غلط.</string>
     <string name="err_name_required">اكتب اسمك بالكامل.</string>
 
-    <!-- إضافة ملعب: الحظر + تأكيد تغيير نوع الحساب -->
-    <string name="err_banned_add_court">حسابك موقوف حالياً، ومينفعش تضيف ملعب لحد ما الإيقاف يخلص.</string>
-    <string name="err_confirm_cancel_bookings">لازم تأكد إلغاء حجوزاتك الجاية الأول.</string>
-    <string name="add_court_cancel_title">إلغاء حجوزاتك؟</string>
-    <string name="add_court_cancel_body">إضافة ملعب هتحوّل حسابك لحساب صاحب ملعب، وحجوزاتك الجاية كلاعب (%1$d) هتتلغي مجاناً والمواعيد هتتفتح لغيرك.</string>
-    <string name="add_court_cancel_confirm">إلغاء الحجوزات وإضافة الملعب</string>
-    <string name="add_court_cancel_keep">خلّي حجوزاتي</string>
-
     <!-- صاحب الملعب: أكتر من ملعب -->
-    <string name="err_court_has_bookings">الملعب ده عليه حجوزات مؤكدة لسه مخلصتش. استنى لما تخلص أو تتلغي وبعدين احذفه.</string>
+    <string name="err_court_has_bookings">الملعب ده عليه حجوزات قادمة، ومينفعش يتحذف دلوقتي.</string>
     <string name="owner_action_add">إضافة ملعب تاني</string>
     <string name="owner_action_add_body">كل ملعب ليه حجوزاته ومواعيده وإحصائياته.</string>
     <string name="owner_no_court_add">ضيف ملعب</string>
@@ -158,4 +85,26 @@
     <string name="edit_delete_body">اللاعيبة مش هيشوفوه ولا هيقدروا يحجزوه تاني. الحجوزات القديمة هتفضل في السجل.</string>
     <string name="edit_delete_confirm">احذف</string>
     <string name="edit_deleted">تم حذف الملعب</string>
+
+    <!-- Server-backed states -->
+    <string name="err_server">السيرفر فيه مشكلة دلوقتي. جرّب كمان شوية.</string>
+    <string name="err_unexpected">السيرفر رجّع رد غير متوقع. حاول تاني.</string>
+    <string name="err_unknown">حصلت مشكلة. حاول تاني.</string>
+    <string name="err_unauthorized">الجلسة انتهت. سجّل الدخول تاني.</string>
+    <string name="err_account_disabled">الحساب ده موقوف.</string>
+    <string name="err_forbidden">نوع حسابك ما يسمحش بالعملية دي.</string>
+    <string name="err_too_many_requests">محاولات كتير. استنى دقيقة وحاول تاني.</string>
+    <string name="err_too_many_pending">عندك حجوزات معلّقة كتير. الغي واحد أو استنى لما مهلته تنتهي.</string>
+    <string name="err_cancel_not_allowed">الحجز ده مينفعش يتلغي.</string>
+    <string name="err_booking_started">الماتش بدأ خلاص، ومينفعش تلغي.</string>
+    <string name="err_phone_exists">رقم الموبايل ده عليه حساب بالفعل.</string>
+    <string name="err_photo_too_large">الصورة كبيرة أوي. اختار صورة أصغر.</string>
+    <string name="err_invalid_maps_link">مقدرناش نقرأ المكان من اللينك. حط لينك ظاهر فيه دبوس الملعب.</string>
+    <string name="login_phone_label">رقم الموبايل</string>
+    <string name="signup_role_label">نوع الحساب</string>
+    <string name="role_player">لاعب</string>
+    <string name="role_player_desc">دوّر على ملاعب واحجزها</string>
+    <string name="role_owner">صاحب ملعب</string>
+    <string name="role_owner_desc">أضف ملاعبك وتابع الحجوزات</string>
+    <string name="signup_role_note">نوع الحساب مينفعش يتغير بعد كده.</string>
 </resources>

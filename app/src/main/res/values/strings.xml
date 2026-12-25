@@ -1,92 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- English (second language). Arabic lives in values-ar/. -->
+
+    <!-- English (second language). Arabic lives in values-ar/. -->
 <resources>
     <string name="app_name">CourtPulse</string>
 
     <!-- Common -->
     <string name="action_retry">Try again</string>
     <string name="cd_back">Back</string>
-    <string name="cd_star">%1$d stars</string>
     <string name="state_error_title">Connection problem</string>
-    <string name="state_error_body">Check your connection and try again.</string>
     <string name="price_egp">EGP %1$d</string>
-    <string name="format_vs">%1$d-a-side</string>
     <string name="working_hours_daily">Daily %1$s</string>
-    <string name="policy_cancel_body_court">Free cancellation up to 4 hours before the slot; after that it counts as a no-show.</string>
-
-    <!-- Areas -->
-    <string name="area_new_cairo">New Cairo</string>
-    <string name="area_nasr_city">Nasr City</string>
-    <string name="area_maadi">Maadi</string>
-    <string name="area_zamalek">Zamalek</string>
-    <string name="area_giza">Giza</string>
-    <string name="area_october">6th of October</string>
-    <string name="area_alexandria">Alexandria</string>
-    <string name="area_tanta">Tanta</string>
-
-    <!-- Surfaces -->
-    <string name="surface_artificial">Artificial turf</string>
-    <string name="surface_natural">Natural grass</string>
-    <string name="surface_tartan">Tartan</string>
+    <string name="policy_cancel_body_court">You can cancel any time before the match starts.</string>
 
     <!-- Errors -->
     <string name="err_network">No connection, please try again.</string>
     <string name="err_slot_taken">This slot just got taken. Pick another one.</string>
-    <string name="err_slot_closed">The owner closed this slot.</string>
+    <string name="err_slot_closed">This time isn\'t available at this court.</string>
     <string name="err_slot_past">This slot is already in the past.</string>
-    <string name="err_invalid_email">Enter a valid email.</string>
-    <string name="err_invalid_otp">Wrong code. Check it and try again.</string>
-    <string name="err_resend_cooldown">Please wait a minute before requesting a new code.</string>
-    <string name="err_banned">Your account is suspended for repeated no-shows.</string>
-    <string name="err_no_show_too_early">You can report a no-show only 10 minutes after the slot starts.</string>
-    <string name="err_booked_slot_locked">A booked slot can\'t be closed.</string>
-    <string name="err_past_slot_locked">A past slot can\'t be changed.</string>
-    <string name="err_already_rated">You already rated this booking.</string>
-    <string name="err_not_attended">Rating opens after the owner confirms your attendance.</string>
-    <string name="err_im_here_too_early">"I\'m here" works only from 30 minutes before the slot.</string>
-    <string name="err_owner_account">Court owner accounts only manage their court. Player features are not available.</string>
     <string name="err_invalid_state">This action isn\'t available right now.</string>
     <string name="err_validation">Please check the required fields.</string>
     <string name="err_not_found">We couldn\'t find that.</string>
     <string name="err_not_signed_in">Please sign in first.</string>
 
     <!-- Notification channels -->
-    <string name="channel_bookings">Bookings</string>
     <string name="channel_reminders">Reminders</string>
-    <string name="channel_no_show">No-show alerts</string>
-    <string name="channel_owner">Court owner</string>
-    <string name="channel_auth">Sign-in code</string>
 
     <!-- Notifications -->
-    <string name="notif_booking_title">Booking confirmed ✅</string>
-    <string name="notif_booking_body">%1$s • %2$s • %3$s — booking code %4$s</string>
     <string name="notif_reminder_title">Your match is in 1 hour ⚽</string>
-    <string name="notif_reminder_body">%1$s • %2$s — code %3$s</string>
-    <string name="notif_arrived_title">Player has arrived</string>
-    <string name="notif_arrived_body">%1$s arrived for %2$s (code %3$s). Confirm the cash payment.</string>
-    <string name="notif_attended_title">Attendance confirmed</string>
-    <string name="notif_attended_body">Rate your experience at %1$s.</string>
-    <string name="notif_warning_title">No-show warning</string>
-    <string name="notif_warning_body">A no-show was reported (%1$d/%2$d). At 3 reports your account is suspended.</string>
-    <string name="notif_banned_title">Account suspended</string>
-    <string name="notif_banned_body">Your account was suspended after 3 no-show reports.</string>
-    <string name="notif_objection_title">New objection to a report</string>
-    <string name="notif_objection_body">%1$s objected to a no-show report.</string>
-    <string name="notif_objection_accepted_title">Objection accepted</string>
-    <string name="notif_objection_accepted_body">The report was cancelled and won\'t count against you.</string>
-    <string name="notif_objection_rejected_title">Objection rejected</string>
-    <string name="notif_objection_rejected_body">The owner rejected the objection; the report stands.</string>
-    <string name="notif_test_title">Test notification</string>
-    <string name="notif_test_body">Notifications are working 👌</string>
+    <string name="notif_reminder_body">%1$s • %2$s</string>
 
     <!-- Share -->
-    <string name="share_booking_text">⚽ CourtPulse booking\nBooking code: *%1$s*\nCourt: %2$s\nDay: %3$s\nTime: %4$s\nAddress: %5$s\nPrice: %6$s (cash at the court)\nMap: %7$s</string>
+    <string name="share_booking_text">⚽ CourtPulse booking\nCourt: %1$s\nDay: %2$s\nTime: %3$s\nAddress: %4$s\nPrice: %5$s (cash at the court)</string>
 
     <!-- Tabs -->
     <string name="tab_home">Home</string>
     <string name="tab_bookings">My bookings</string>
     <string name="tab_owner">My courts</string>
-    <string name="tab_favorites">Favorites</string>
     <string name="tab_profile">Profile</string>
 
     <!-- Splash / Terms / Login -->
@@ -94,59 +43,38 @@
     <string name="splash_image_cd">Night football pitch with green neon lights</string>
     <string name="splash_ready">Courts ready to book</string>
     <string name="splash_tagline">Book your court in seconds</string>
-    <string name="splash_body">The fastest way to book 5- and 7-a-side courts in Egypt, with instant confirmation and live slots.</string>
+    <string name="splash_body">The fastest way to book football courts in Egypt, with live slots.</string>
     <string name="action_start">Start</string>
     <string name="action_cancel">Cancel</string>
     <string name="terms_header">Play &amp; booking rules</string>
     <string name="terms_title">Terms &amp; cancellation policy</string>
-    <string name="terms_intro">We guarantee accurate slots for everyone. Please review the attendance and cancellation rules before continuing.</string>
-    <string name="terms_cancel_title">Strict cancellation policy</string>
-    <string name="terms_cancel_body">Free cancellation up to 4 hours before the slot; after that it counts as a no-show</string>
-    <string name="terms_strikes_title">3-Strike Ban</string>
-    <string name="terms_strikes_body">3 no-shows automatically suspend the account from booking for 30 days, to keep slots reliable.</string>
+    <string name="terms_intro">Please review the booking and cancellation rules before continuing.</string>
+    <string name="terms_cancel_title">Cancellation policy</string>
+    <string name="terms_cancel_body">You can cancel any time before the match starts</string>
+    <string name="terms_strikes_title">Temporary hold</string>
+    <string name="terms_strikes_body">A new booking stays pending. If it is not confirmed in time, the slot is released automatically.</string>
     <string name="terms_arrival_title">Arrive before the match</string>
-    <string name="terms_arrival_body">Please be at the court at least 10 minutes before your slot to check in.</string>
+    <string name="terms_arrival_body">Please be at the court at least 10 minutes before your slot.</string>
     <string name="terms_accept">I agree &amp; continue</string>
     <string name="login_title">Sign in</string>
-    <string name="login_subtitle">Welcome back! Sign in with your email and password.</string>
-    <string name="login_email_label">Email</string>
-    <string name="login_otp_label">Enter the code (6 digits)</string>
-    <string name="login_resend">Resend code</string>
-    <string name="login_resend_in">Resend in %1$s</string>
-    <string name="login_code_sent">We sent the code to %1$s</string>
-    <string name="login_debug_otp_hint">Debug build: the code is %1$s</string>
+    <string name="login_subtitle">Welcome back! Sign in with your mobile number and password.</string>
     <string name="apply_maps_label">Google Maps link</string>
     <string name="apply_maps_error">Paste a valid Google Maps link (e.g. https://maps.app.goo.gl/…)</string>
-    <string name="apply_phone_error">Enter a valid Egyptian mobile number (e.g. 01012345678)</string>
     <string name="apply_price_error">Enter the hourly price as a number greater than 0</string>
     <string name="apply_open_at">Opens at</string>
     <string name="apply_close_at">Closes at</string>
-    <string name="apply_next_day">next day</string>
     <string name="err_invalid_phone">Enter a valid Egyptian mobile number (010, 011, 012 or 015 + 8 digits).</string>
-    <string name="err_phone_required">To register a court, add a valid mobile number to your account.</string>
 
-    <!-- E-mail + password auth -->
+    <!-- Password fields -->
     <string name="err_pwd_required">Enter your password.</string>
     <string name="err_terms_required">Please agree to the terms to continue.</string>
-    <string name="err_email_exists">An account with this email already exists. Sign in or reset your password.</string>
-    <string name="err_weak_password">Use at least 8 characters with an uppercase letter, a lowercase letter and a number.</string>
+    <string name="err_weak_password">The password must be at least 8 characters.</string>
     <string name="err_passwords_mismatch">The passwords don\'t match.</string>
-    <string name="err_invalid_credentials">Wrong email or password.</string>
-    <string name="err_email_not_verified">Confirm your email first. We sent you a code.</string>
-    <string name="err_otp_expired">This code has expired. Request a new one.</string>
-    <string name="err_too_many_otp">Too many wrong tries. Request a new code.</string>
+    <string name="err_invalid_credentials">Wrong mobile number or password.</string>
     <string name="err_name_required">Enter your full name.</string>
 
-    <!-- Add court: ban + role-switch confirmation -->
-    <string name="err_banned_add_court">Your account is suspended, so you can\'t add a court until the suspension ends.</string>
-    <string name="err_confirm_cancel_bookings">Confirm cancelling your upcoming bookings first.</string>
-    <string name="add_court_cancel_title">Cancel your bookings?</string>
-    <string name="add_court_cancel_body">Adding a court turns your account into a court-owner account. Your upcoming player bookings (%1$d) will be cancelled for free and the slots released.</string>
-    <string name="add_court_cancel_confirm">Cancel bookings &amp; add court</string>
-    <string name="add_court_cancel_keep">Keep my bookings</string>
-
     <!-- Owner: several courts -->
-    <string name="err_court_has_bookings">This court has confirmed bookings that haven\'t ended yet. Wait until they end or are cancelled, then delete it.</string>
+    <string name="err_court_has_bookings">This court has upcoming bookings, so it can\'t be deleted yet.</string>
     <string name="owner_action_add">Add another court</string>
     <string name="owner_action_add_body">Each court has its own bookings, slots and stats.</string>
     <string name="owner_no_court_add">Add a court</string>
@@ -158,4 +86,28 @@
     <string name="edit_delete_body">Players won\'t see or book it anymore. Past bookings stay in the history.</string>
     <string name="edit_delete_confirm">Delete</string>
     <string name="edit_deleted">Court deleted</string>
+
+    <!-- Server-backed states -->
+    <string name="err_server">The server has a problem right now. Try again shortly.</string>
+    <string name="err_unexpected">The server sent an unexpected reply. Try again.</string>
+    <string name="err_unknown">Something went wrong. Try again.</string>
+    <string name="err_unauthorized">Your session ended. Please sign in again.</string>
+    <string name="err_account_disabled">This account is disabled.</string>
+    <string name="err_forbidden">Your account type can\'t do this.</string>
+    <string name="err_too_many_requests">Too many attempts. Wait a minute and try again.</string>
+    <string name="err_too_many_pending">You have too many pending bookings. Cancel one or wait for it to expire.</string>
+    <string name="err_cancel_not_allowed">This booking can\'t be cancelled.</string>
+    <string name="err_booking_started">The match has already started, so it can\'t be cancelled.</string>
+    <string name="err_phone_exists">This mobile number already has an account.</string>
+    <string name="err_photo_too_large">The photo is too large. Pick a smaller one.</string>
+    <string name="err_invalid_maps_link">Couldn\'t read the location from this link. Paste a link that shows the court pin.</string>
+
+    <!-- Phone sign-in and account type -->
+    <string name="login_phone_label">Mobile number</string>
+    <string name="signup_role_label">Account type</string>
+    <string name="role_player">Player</string>
+    <string name="role_player_desc">Find courts and book them</string>
+    <string name="role_owner">Court owner</string>
+    <string name="role_owner_desc">Add your courts and follow bookings</string>
+    <string name="signup_role_note">The account type can\'t be changed later.</string>
 </resources>

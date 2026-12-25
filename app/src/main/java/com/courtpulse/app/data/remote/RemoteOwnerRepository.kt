@@ -19,6 +19,7 @@ import com.courtpulse.app.domain.NewCourtForm
 import com.courtpulse.app.domain.OwnerRepository
 import com.courtpulse.app.domain.parseLatLng
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -192,7 +193,7 @@ class RemoteOwnerRepository @Inject constructor(
      * a short link (maps.app.goo.gl) is followed once to its final address and read from there.
      */
     private suspend fun coordinates(link: String): Pair<Double, Double> {
-        parseLatLng(link)?.let { return it }
+        pinOrLatLng(link)?.let { return it }
         val text = link.trim()
         val url = (if (text.startsWith("http")) text else "https://$text").toHttpUrlOrNull()
         if (url == null || !url.isHttps || url.host !in SHORT_LINK_HOSTS) throw CpException(ErrorCode.INVALID_MAPS_LINK)
@@ -205,16 +206,34 @@ class RemoteOwnerRepository @Inject constructor(
             throw CpException(ErrorCode.NETWORK)
         }
         val decoded = runCatching { URLDecoder.decode(finalUrl, "UTF-8") }.getOrDefault(finalUrl)
-        return parseLatLng(decoded)
-            ?: DATA_COORDS.find(decoded)?.let { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }
-            ?: throw CpException(ErrorCode.INVALID_MAPS_LINK)
+        return pinOrLatLng(decoded) ?: throw CpException(ErrorCode.INVALID_MAPS_LINK)
     }
+
+    /** The place pin (!3d!4d) wins over the first "lat,lng" pair, which in long links is only the map centre (@...). */
+    private fun pinOrLatLng(text: String): Pair<Double, Double>? =
+        DATA_COORDS.find(text)?.let { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }
+            ?: parseLatLng(text)
 
     /**
      * Reads the picked image, fixes its rotation, shrinks it to at most 1600 px and encodes a JPEG under ~3.5 MB.
      * The host (Vercel) refuses request bodies around 4.5 MB, so the original file is never sent as is.
      */
     private suspend fun preparePhoto(uriText: String): MultipartBody.Part = withContext(Dispatchers.IO) {
+        // A deleted file, a revoked permission or a huge image must end as a message, never as a crash.
+        try {
+            compressPhoto(uriText)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: CpException) {
+            throw e
+        } catch (e: Exception) {
+            throw CpException(ErrorCode.VALIDATION, e.message)
+        } catch (e: OutOfMemoryError) {
+            throw CpException(ErrorCode.PHOTO_TOO_LARGE, e.message)
+        }
+    }
+
+    private fun compressPhoto(uriText: String): MultipartBody.Part {
         val uri = Uri.parse(uriText)
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -257,7 +276,7 @@ class RemoteOwnerRepository @Inject constructor(
         if (bytes.size > MAX_BYTES) throw CpException(ErrorCode.PHOTO_TOO_LARGE)
 
         // The field name must be "photos[]" so Laravel reads it as the `photos` array.
-        MultipartBody.Part.createFormData(
+        return MultipartBody.Part.createFormData(
             "photos[]",
             "photo_${System.nanoTime()}.jpg",
             bytes.toRequestBody("image/jpeg".toMediaType()),
