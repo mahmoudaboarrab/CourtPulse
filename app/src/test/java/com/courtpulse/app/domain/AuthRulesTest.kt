@@ -8,43 +8,42 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AuthRulesTest {
-    private val good = "Test@1234"
+    private val phone = "01012345678"
+    private val good = "12345678"
 
-    @Test fun acceptsValidEmails() {
-        listOf("player@test.com", "a.b+c@mail.example.eg", "  Owner@Test.com  ").forEach {
-            assertTrue(it, AuthRules.isValidEmail(it))
-        }
+    private fun form(name: String = "Ahmed", mobile: String = phone, typed: String = good, again: String = good) =
+        SignUpForm(name, mobile, typed, again, UserRole.PLAYER)
+
+    @Test fun normalizesPhoneToTheBackendFormat() {
+        assertEquals(phone, AuthRules.normalizePhone("+20 101 234 5678"))
+        assertTrue(AuthRules.isValidPhone(phone))
+        assertFalse(AuthRules.isValidPhone("0221234567"))
+        assertNull(AuthRules.normalizePhone("player@test.com"))
     }
 
-    @Test fun rejectsInvalidEmails() {
-        listOf("", "player", "player@", "@test.com", "player@test", "pla yer@test.com", "player@test.c").forEach {
-            assertFalse(it, AuthRules.isValidEmail(it))
-        }
-    }
-
-    @Test fun normalizeEmailTrimsAndLowercases() {
-        assertEquals("owner@test.com", AuthRules.normalizeEmail("  Owner@TEST.com "))
-    }
-
-    @Test fun missingRulesListsEachFailedRequirement() {
-        assertEquals(PasswordRule.entries.toSet(), AuthRules.missingPasswordRules(""))
-        assertEquals(setOf(PasswordRule.MIN_LENGTH), AuthRules.missingPasswordRules("Ab1"))
-        assertEquals(setOf(PasswordRule.UPPERCASE, PasswordRule.DIGIT), AuthRules.missingPasswordRules("abcdefgh"))
+    @Test fun passwordOnlyNeedsEightCharacters() {
+        assertEquals(setOf(PasswordRule.MIN_LENGTH), AuthRules.missingPasswordRules("1234567"))
         assertTrue(AuthRules.missingPasswordRules(good).isEmpty())
-        assertTrue(AuthRules.isStrongPassword(good))
+        assertTrue(AuthRules.isStrongPassword("abcdefgh"))
     }
 
-    @Test fun newPasswordChecksStrengthBeforeMatch() {
-        assertEquals(ErrorCode.WEAK_PASSWORD, AuthRules.checkNewPassword("weak", "other"))
-        assertEquals(ErrorCode.PASSWORDS_DONT_MATCH, AuthRules.checkNewPassword(good, "Test@12345"))
+    @Test fun newPasswordChecksLengthBeforeMatch() {
+        assertEquals(ErrorCode.WEAK_PASSWORD, AuthRules.checkNewPassword("short", "other"))
+        assertEquals(ErrorCode.PASSWORDS_DONT_MATCH, AuthRules.checkNewPassword(good, "123456789"))
         assertNull(AuthRules.checkNewPassword(good, good))
     }
 
     @Test fun signUpReportsTheFirstInvalidField() {
-        assertEquals(ErrorCode.NAME_REQUIRED, AuthRules.validateSignUp(SignUpForm(" ", "bad", "x", "y")))
-        assertEquals(ErrorCode.INVALID_EMAIL_FORMAT, AuthRules.validateSignUp(SignUpForm("Ahmed", "bad", good, good)))
-        assertEquals(ErrorCode.WEAK_PASSWORD, AuthRules.validateSignUp(SignUpForm("Ahmed", "a@b.com", "abc", "abc")))
-        assertEquals(ErrorCode.PASSWORDS_DONT_MATCH, AuthRules.validateSignUp(SignUpForm("Ahmed", "a@b.com", good, "x")))
-        assertNull(AuthRules.validateSignUp(SignUpForm("Ahmed", "a@b.com", good, good)))
+        assertEquals(ErrorCode.NAME_REQUIRED, AuthRules.validateSignUp(form(name = " ", mobile = "bad")))
+        assertEquals(ErrorCode.INVALID_PHONE, AuthRules.validateSignUp(form(mobile = "bad", typed = "x")))
+        assertEquals(ErrorCode.WEAK_PASSWORD, AuthRules.validateSignUp(form(typed = "abc", again = "abc")))
+        assertEquals(ErrorCode.PASSWORDS_DONT_MATCH, AuthRules.validateSignUp(form(again = "x")))
+        assertNull(AuthRules.validateSignUp(form()))
+    }
+
+    @Test fun signInChecksOnlyTheShapeOfTheInput() {
+        assertEquals(ErrorCode.INVALID_PHONE, AuthRules.validateSignIn("bad", good))
+        assertEquals(ErrorCode.INVALID_CREDENTIALS, AuthRules.validateSignIn(phone, ""))
+        assertNull(AuthRules.validateSignIn(phone, "1"))
     }
 }

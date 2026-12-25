@@ -1,6 +1,5 @@
 package com.courtpulse.app.domain
 
-import com.courtpulse.app.data.fake.parseWorkingHours
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,10 +36,20 @@ class ValidationTest {
             .forEach { assertNull(it, normalizeEgyptianMobile(it)) }
     }
 
-    @Test fun workingHoursRoundTrip() {
-        assertEquals("16:00 - 02:00", workingHoursText(16, 26))
-        for (open in 0..23) for (close in open + 1..maxCloseHour(open)) {
-            assertEquals("$open-$close", open to close, parseWorkingHours(workingHoursText(open, close)))
-        }
+    @Test fun readsCoordinatesFromLinks() {
+        assertEquals(30.78 to 31.0, parseLatLng("https://maps.google.com/?q=30.78,31.00"))
+        assertEquals(30.78 to 31.0, parseLatLng("30.78, 31.00"))
+        // Short links carry no coordinates: the repository follows them first.
+        assertNull(parseLatLng("https://maps.app.goo.gl/AbC123xyz"))
+    }
+
+    @Test fun hoursAreShownWithTwoDigits() {
+        assertEquals("08:00", hourText(8))
+        assertEquals("23:00", hourText(23))
+    }
+
+    @Test fun latestClosingHourIsElevenPm() {
+        assertEquals(23, maxCloseHour(8))
+        assertEquals(23, maxCloseHour(22))
     }
 }

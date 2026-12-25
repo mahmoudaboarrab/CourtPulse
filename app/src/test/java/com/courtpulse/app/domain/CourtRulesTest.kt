@@ -14,23 +14,24 @@ class CourtRulesTest {
 
     // ── Delete ──
 
-    @Test fun upcomingConfirmedBookingBlocksDeletion() {
+    @Test fun upcomingBookingBlocksDeletion() {
         assertFalse(CourtRules.canDelete(listOf(BookingStatus.CONFIRMED to now + hour), now))
+        assertFalse(CourtRules.canDelete(listOf(BookingStatus.PENDING to now + hour), now))
     }
 
-    @Test fun runningConfirmedBookingBlocksDeletion() {
-        assertFalse(CourtRules.canDelete(listOf(BookingStatus.CONFIRMED to now - hour / 2), now))
+    @Test fun runningBookingBlocksDeletion() {
+        assertTrue(CourtRules.blocksDeletion(BookingStatus.CONFIRMED, now + hour / 2, now))
     }
 
-    @Test fun endedConfirmedBookingDoesNotBlock() {
-        assertTrue(CourtRules.canDelete(listOf(BookingStatus.CONFIRMED to now - hour), now))
+    @Test fun endedBookingDoesNotBlock() {
+        assertTrue(CourtRules.canDelete(listOf(BookingStatus.CONFIRMED to now), now))
     }
 
-    @Test fun upcomingCancelledOrSettledBookingsDoNotBlock() {
+    @Test fun releasedOrCompletedBookingsDoNotBlock() {
         val list = listOf(
             BookingStatus.CANCELLED to now + hour,
-            BookingStatus.ATTENDED to now - 2 * hour,
-            BookingStatus.NO_SHOW to now - 3 * hour,
+            BookingStatus.EXPIRED to now + hour,
+            BookingStatus.COMPLETED to now - hour,
         )
         assertTrue(CourtRules.canDelete(list, now))
     }
@@ -41,33 +42,37 @@ class CourtRulesTest {
 
     // ── Photos ──
 
-    @Test fun addPhotosAppendsAndKeepsTheCover() {
-        assertEquals(listOf("a", "b", "c", "d"), CourtRules.addPhotos(listOf("a", "b", "c"), listOf("d", "a", " ")))
+    @Test fun courtNeedsThreeToFivePhotos() {
+        assertFalse(CourtRules.isValidPhotoCount(2))
+        assertTrue(CourtRules.isValidPhotoCount(3))
+        assertTrue(CourtRules.isValidPhotoCount(5))
+        assertFalse(CourtRules.isValidPhotoCount(6))
     }
 
-    @Test fun addPhotosAboveFiveFails() {
-        val e = assertThrows(CpException::class.java) { CourtRules.addPhotos(listOf("a", "b", "c", "d"), listOf("e", "f")) }
+    @Test fun addingAboveFivePhotosFails() {
+        CourtRules.checkAddPhotos(currentCount = 3, addedCount = 2)
+        val e = assertThrows(CpException::class.java) { CourtRules.checkAddPhotos(currentCount = 4, addedCount = 2) }
         assertEquals(ErrorCode.PHOTOS_LIMIT, e.code)
     }
 
-    @Test fun removePhotoKeepsAtLeastThree() {
-        assertEquals(listOf("a", "c", "d"), CourtRules.removePhoto(listOf("a", "b", "c", "d"), "b"))
-        val e = assertThrows(CpException::class.java) { CourtRules.removePhoto(listOf("a", "b", "c"), "b") }
+    @Test fun removingBelowThreePhotosFails() {
+        CourtRules.checkRemovePhoto(currentCount = 4)
+        val e = assertThrows(CpException::class.java) { CourtRules.checkRemovePhoto(currentCount = 3) }
         assertEquals(ErrorCode.PHOTOS_LIMIT, e.code)
     }
 
-    @Test fun removeUnknownPhotoIsNotFound() {
-        val e = assertThrows(CpException::class.java) { CourtRules.removePhoto(listOf("a", "b", "c", "d"), "x") }
-        assertEquals(ErrorCode.NOT_FOUND, e.code)
+    // ── Price and hours ──
+
+    @Test fun priceMustBeAtLeastOnePound() {
+        assertFalse(CourtRules.isValidPrice(0))
+        assertTrue(CourtRules.isValidPrice(1))
     }
 
-    @Test fun setCoverMovesThePhotoFirst() {
-        assertEquals(listOf("c", "a", "b"), CourtRules.setCover(listOf("a", "b", "c"), "c"))
-        assertEquals(listOf("a", "b", "c"), CourtRules.setCover(listOf("a", "b", "c"), "a"))
-    }
-
-    @Test fun setCoverOnUnknownPhotoIsNotFound() {
-        val e = assertThrows(CpException::class.java) { CourtRules.setCover(listOf("a", "b", "c"), "x") }
-        assertEquals(ErrorCode.NOT_FOUND, e.code)
+    @Test fun courtClosesAfterOpeningAndNoLaterThanElevenPm() {
+        assertTrue(CourtRules.isValidHours(8, 23))
+        assertTrue(CourtRules.isValidHours(22, 23))
+        assertFalse(CourtRules.isValidHours(10, 10))
+        assertFalse(CourtRules.isValidHours(23, 24))
+        assertFalse(CourtRules.isValidHours(16, 2))
     }
 }
