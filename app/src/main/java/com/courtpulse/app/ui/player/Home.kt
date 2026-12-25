@@ -271,3 +271,12 @@ fun CourtCard(
                         Text(priceLabel(court.pricePerHour), style = CpTheme.type.headlineMd, color = CpColors.Primary)
                         Text(
                             stringResource(R.string.per_hour), style = CpTheme.type.bodySm, color = CpColors.OnSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 3.dp),
+                        )
+                    }
+                    CpButton(stringResource(R.string.action_book_now), onBook, size = BtnSize.Sm)
+                }
+            }
+        }
+    }
+}

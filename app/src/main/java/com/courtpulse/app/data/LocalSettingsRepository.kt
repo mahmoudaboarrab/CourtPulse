@@ -16,7 +16,11 @@ class LocalSettingsRepository @Inject constructor(
 
     override val settings: Flow<AppSettings> = store.settings
 
-    override suspend fun setLanguage(language: AppLanguage) = store.setLanguage(language)
+    override suspend fun setLanguage(language: AppLanguage) {
+        store.setLanguage(language)
+    }
 
-    override suspend fun acceptTerms() = store.setTermsAccepted(true)
+    override suspend fun acceptTerms() {
+        store.setTermsAccepted(true)
+    }
 }

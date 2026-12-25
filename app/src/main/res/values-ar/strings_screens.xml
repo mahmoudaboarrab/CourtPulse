@@ -159,4 +159,5 @@
     <string name="owner_court_phone">رقم الملعب</string>
     <string name="owner_stat_pending">معلّقة</string>
     <string name="owner_call_player">اتصل باللاعب</string>
+    <string name="action_book_now">احجز الآن</string>
 </resources>

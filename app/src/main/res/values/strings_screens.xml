@@ -160,4 +160,5 @@
     <string name="owner_court_phone">Court number</string>
     <string name="owner_stat_pending">Pending</string>
     <string name="owner_call_player">Call player</string>
+    <string name="action_book_now">Book now</string>
 </resources>
